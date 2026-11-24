@@ -108,6 +108,16 @@ html[data-skin='circuit'] {
   --signal-ok: 47 188 136; --signal-warn: 222 171 33; --signal-err: 216 58 84; --signal-info: 31 188 211; --signal-idle: 101 102 109;
 }
 
+html[data-skin='sonntagmorgen'] {
+  /* Von Hand aus dem Entwurf "Sonntagmorgen" (Creme #FFF6EC, Tinte #2B2118),
+     nicht per gen-skins.mjs — Rampe aber in derselben Struktur wie die
+     anderen hellen Skins: 900 = Seitengrund, 700 = Karte. */
+  --surface-900: 255 246 236; --surface-800: 255 249 242; --surface-700: 255 255 255; --surface-600: 255 251 246; --surface-500: 254 247 239; --surface-400: 250 239 227; --surface-300: 242 227 210;
+  --ink-50: 43 33 24; --ink-100: 54 42 32; --ink-200: 66 52 40; --ink-300: 78 62 49; --ink-400: 92 70 54; --ink-500: 107 84 68; --ink-600: 138 90 60; --ink-700: 166 136 114; --ink-800: 205 184 166; --ink-900: 232 217 203;
+  --hairline: 43 33 24; --shade: 120 70 30;
+  --signal-ok: 29 128 82; --signal-warn: 184 112 0; --signal-err: 196 52 44; --signal-info: 40 91 143; --signal-idle: 120 104 92;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Panel-Optik — jeder Skin ersetzt die Standard-Kachel durch seine eigene    */
 /* Rahmensprache. `.panel` ist die gemeinsame Huelle aller Dashboard-Kacheln  */
@@ -219,6 +229,21 @@ html[data-skin='circuit'] .panel {
 }
 html[data-skin='circuit'] .panel-head { background: transparent; border-bottom-style: dashed; }
 
+/* Sonntagmorgen: dicke, runde Karten wie Bonbons, einzelne Kacheln farbig. */
+html[data-skin='sonntagmorgen'] .panel {
+  border-radius: 32px; border: none; background: rgb(var(--surface-700));
+  box-shadow: 0 2px 0 rgb(242 227 210), 0 18px 36px -28px rgb(var(--shade) / 0.35);
+}
+html[data-skin='sonntagmorgen'] .panel-head { background: transparent; border-bottom: none; padding-left: 1.25rem; padding-right: 1.25rem; }
+html[data-skin='sonntagmorgen'] .panel-head .label,
+html[data-skin='sonntagmorgen'] .panel-head h2 { font-weight: 900; letter-spacing: 0.12em; color: rgb(138 90 60); }
+html[data-skin='sonntagmorgen'] .panel[data-window='weather'] { background: #ffd45c; box-shadow: none; }
+html[data-skin='sonntagmorgen'] .panel[data-window='trash'] { background: #c9f0dc; box-shadow: none; }
+html[data-skin='sonntagmorgen'] .panel[data-window='agenda'] { background: #ffe6dc; box-shadow: none; }
+html[data-skin='sonntagmorgen'] .panel[data-window='weather'] .panel-head h2,
+html[data-skin='sonntagmorgen'] .panel[data-window='agenda'] .panel-head h2 { color: rgb(var(--ink-50)); }
+html[data-skin='sonntagmorgen'] .panel[data-window='trash'] .panel-head h2 { color: #1d5c3b; }
+
 /* -------------------------------------------------------------------------- */
 /* Atmosphaere — ein zusaetzlicher, rein dekorativer Layer hinter dem Inhalt, */
 /* eingehaengt von CindraluxBackground.tsx als <div class="skin-atmosphere">  */
@@ -289,6 +314,12 @@ html[data-skin='circuit'] .skin-atmosphere {
     linear-gradient(90deg, rgb(var(--accent) / 0.09) 1px, transparent 1px),
     linear-gradient(rgb(var(--accent) / 0.09) 1px, transparent 1px);
   background-size: 16px 16px, 16px 16px, 96px 96px, 96px 96px;
+}
+html[data-skin='sonntagmorgen'] .skin-atmosphere {
+  background:
+    radial-gradient(34% 40% at 100% -8%, rgb(255 138 101 / 0.32), transparent 70%),
+    radial-gradient(30% 34% at -6% 108%, rgb(255 212 92 / 0.34), transparent 70%),
+    radial-gradient(22% 26% at 62% 104%, rgb(201 240 220 / 0.5), transparent 70%);
 }
 /* Greenhouse & Neumorph: bewusst kein zusaetzliches Muster — die flaechige
    Karten- bzw. geprägte Optik traegt sich selbst. */
