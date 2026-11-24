@@ -919,11 +919,16 @@ export interface ExtrasConfig {
   frostWarning: boolean;
   /** Ab 18 Uhr am Vortag hebt sich die Muellkarte hervor, mit "Tonne steht draussen". */
   trashEvening: boolean;
-  /** Skin je Tagesphase; "night" uebernimmt weiterhin der Nachtmodus. */
+  /**
+   * Skin je Tagesphase: morgens 4–10, tagsueber 10–14, nachmittags bis
+   * Sonnenuntergang (spaetestens 18 Uhr), abends bis zum Nachtmodus.
+   * Die Nacht uebernimmt weiterhin der Nachtmodus.
+   */
   daytimeSkins: {
     enabled: boolean;
     morning: SkinId;
     day: SkinId;
+    afternoon: SkinId;
     evening: SkinId;
   };
   /** Akzentfarbe folgt dem aktuellen Wetter. */

@@ -196,21 +196,24 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
      * fest — themeMode/fontPairing/colorScheme greifen dann nicht.
      */
     /*
-     * Design nach Tageszeit (extras.daytimeSkins): morgens bis 10 Uhr,
-     * tagsueber bis zwei Stunden vor Sonnenuntergang, danach abends. Die
-     * Nacht uebernimmt weiterhin der Nachtmodus.
+     * Design nach Tageszeit (extras.daytimeSkins): morgens 4–10 Uhr,
+     * tagsueber 10–14 Uhr, nachmittags bis Sonnenuntergang (spaetestens
+     * 18 Uhr), danach abends. Die Nacht (ab 22 Uhr) uebernimmt weiterhin
+     * der Nachtmodus.
      */
     const aktuellerSkin = (): string => {
       if (!extras?.daytimeSkins?.enabled) return config.appearance.skin ?? 'default';
+      const phasen = extras.daytimeSkins;
       const jetzt = new Date();
+      const stunde = jetzt.getHours();
+      const achtzehn = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate(), 18);
       const unter = heute?.sunset ? new Date(heute.sunset) : null;
       const abendAb =
-        unter && !Number.isNaN(unter.getTime())
-          ? new Date(unter.getTime() - 2 * 60 * 60 * 1000)
-          : new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate(), 16);
-      if (jetzt.getHours() < 10 && jetzt.getHours() >= 4) return extras.daytimeSkins.morning;
-      if (jetzt < abendAb && jetzt.getHours() >= 10) return extras.daytimeSkins.day;
-      return extras.daytimeSkins.evening;
+        unter && !Number.isNaN(unter.getTime()) && unter < achtzehn ? unter : achtzehn;
+      if (stunde >= 4 && stunde < 10) return phasen.morning;
+      if (stunde >= 10 && stunde < 14) return phasen.day;
+      if (stunde >= 14 && jetzt < abendAb) return phasen.afternoon ?? phasen.day;
+      return phasen.evening;
     };
 
     /** Akzent nach Wetter (extras.weatherAccent): eine Farbe je Wetterlage. */

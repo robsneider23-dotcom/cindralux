@@ -348,7 +348,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     birthdayBanner: true,
     frostWarning: true,
     trashEvening: true,
-    daytimeSkins: { enabled: false, morning: 'greenhouse', day: 'default', evening: 'dusk-garden' },
+    daytimeSkins: { enabled: false, morning: 'greenhouse', day: 'default', afternoon: 'default', evening: 'dusk-garden' },
     weatherAccent: false,
   },
 };

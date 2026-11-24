@@ -2018,9 +2018,10 @@ function ExtrasSection({ draft, update }: PaneProps) {
   const set = (patch: Partial<typeof extras>) => update({ extras: { ...extras, ...patch } });
   const setPhase = (patch: Partial<typeof extras.daytimeSkins>) =>
     set({ daytimeSkins: { ...extras.daytimeSkins, ...patch } });
-  const phases: { key: "morning" | "day" | "evening"; label: string; hint: string }[] = [
-    { key: "morning", label: "Morgens", hint: "Sonnenaufgang bis 10 Uhr" },
-    { key: "day", label: "Tagsüber", hint: "10 Uhr bis 2 Stunden vor Sonnenuntergang" },
+  const phases: { key: "morning" | "day" | "afternoon" | "evening"; label: string; hint: string }[] = [
+    { key: "morning", label: "Morgens", hint: "4 bis 10 Uhr" },
+    { key: "day", label: "Tagsüber", hint: "10 bis 14 Uhr" },
+    { key: "afternoon", label: "Nachmittags", hint: "14 Uhr bis Sonnenuntergang, spätestens 18 Uhr" },
     { key: "evening", label: "Abends", hint: "bis zum Nachtmodus" },
   ];
   return (
@@ -2037,7 +2038,7 @@ function ExtrasSection({ draft, update }: PaneProps) {
       <div className="mt-4">
         <Toggle label="Design wechselt mit der Tageszeit" checked={extras.daytimeSkins.enabled} onChange={(enabled) => setPhase({ enabled })} />
         {extras.daytimeSkins.enabled && (
-          <div className="mt-3 grid gap-4 sm:grid-cols-3">
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {phases.map((phase) => (
               <Field key={phase.key} label={phase.label} hint={phase.hint}>
                 <select

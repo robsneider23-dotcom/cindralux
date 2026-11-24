@@ -45,6 +45,7 @@ const enums: Record<string, [string, ...string[]]> = {
   'appearance.skin': ['default', 'phosphor', 'broadsheet', 'aurora', 'schema', 'dusk-garden', 'herbarium', 'chintz', 'greenhouse', 'petal-wash', 'ikebana', 'cockpit', 'neumorph', 'neon-grid', 'holoform', 'circuit', 'sonntagmorgen'],
   'extras.daytimeSkins.morning': ['default', 'phosphor', 'broadsheet', 'aurora', 'schema', 'dusk-garden', 'herbarium', 'chintz', 'greenhouse', 'petal-wash', 'ikebana', 'cockpit', 'neumorph', 'neon-grid', 'holoform', 'circuit', 'sonntagmorgen'],
   'extras.daytimeSkins.day': ['default', 'phosphor', 'broadsheet', 'aurora', 'schema', 'dusk-garden', 'herbarium', 'chintz', 'greenhouse', 'petal-wash', 'ikebana', 'cockpit', 'neumorph', 'neon-grid', 'holoform', 'circuit', 'sonntagmorgen'],
+  'extras.afternoontimeSkins.afternoon': ['default', 'phosphor', 'broadsheet', 'aurora', 'schema', 'dusk-garden', 'herbarium', 'chintz', 'greenhouse', 'petal-wash', 'ikebana', 'cockpit', 'neumorph', 'neon-grid', 'holoform', 'circuit', 'sonntagmorgen'],
   'extras.daytimeSkins.evening': ['default', 'phosphor', 'broadsheet', 'aurora', 'schema', 'dusk-garden', 'herbarium', 'chintz', 'greenhouse', 'petal-wash', 'ikebana', 'cockpit', 'neumorph', 'neon-grid', 'holoform', 'circuit', 'sonntagmorgen'],
   'appearance.colorScheme': ['dark', 'light', 'auto'],
   'appearance.onScreenKeyboard': ['off', 'auto', 'always'],
