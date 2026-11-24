@@ -39,7 +39,7 @@ import type {
 import { api } from "@/lib/api";
 import { WalkHint } from "./TransitPanel";
 import { useDashboard } from "@/lib/store";
-import { backgrounds, calendarPalette } from "@/theme/tokens.js";
+import { backgrounds, calendarPalette, skins as SKINS } from "@/theme/tokens.js";
 import { cx, uid } from "@/lib/utils";
 import {
   ColorPicker,
@@ -2007,6 +2007,57 @@ const STANDARD_BACKDROPS: Record<WindowId, BackdropStyle> = {
   settings: "none",
 };
 
+const SKIN_CHOICES: { value: string; label: string }[] = [
+  { value: "default", label: "Standard" },
+  ...Object.entries(SKINS as Record<string, { label: string }>).map(([value, skin]) => ({ value, label: skin.label })),
+];
+
+/** Hinweise und automatische Optik (appearance-nah, liegt aber unter `extras`). */
+function ExtrasSection({ draft, update }: PaneProps) {
+  const extras = draft.extras;
+  const set = (patch: Partial<typeof extras>) => update({ extras: { ...extras, ...patch } });
+  const setPhase = (patch: Partial<typeof extras.daytimeSkins>) =>
+    set({ daytimeSkins: { ...extras.daytimeSkins, ...patch } });
+  const phases: { key: "morning" | "day" | "evening"; label: string; hint: string }[] = [
+    { key: "morning", label: "Morgens", hint: "Sonnenaufgang bis 10 Uhr" },
+    { key: "day", label: "Tagsüber", hint: "10 Uhr bis 2 Stunden vor Sonnenuntergang" },
+    { key: "evening", label: "Abends", hint: "bis zum Nachtmodus" },
+  ];
+  return (
+    <Section
+      title="Hinweise & Automatik"
+      description="Kleine Hinweise unter der Kopfzeile und Optik, die sich nach Tageszeit oder Wetter richtet."
+    >
+      <div className="grid gap-2.5 lg:grid-cols-2">
+        <Toggle label="Geburtstage am Tag selbst groß zeigen" checked={extras.birthdayBanner} onChange={(birthdayBanner) => set({ birthdayBanner })} />
+        <Toggle label="Glättehinweis morgens bei Frost" checked={extras.frostWarning} onChange={(frostWarning) => set({ frostWarning })} />
+        <Toggle label="Müll am Vorabend hervorheben" checked={extras.trashEvening} onChange={(trashEvening) => set({ trashEvening })} />
+        <Toggle label="Akzentfarbe folgt dem Wetter" checked={extras.weatherAccent} onChange={(weatherAccent) => set({ weatherAccent })} />
+      </div>
+      <div className="mt-4">
+        <Toggle label="Design wechselt mit der Tageszeit" checked={extras.daytimeSkins.enabled} onChange={(enabled) => setPhase({ enabled })} />
+        {extras.daytimeSkins.enabled && (
+          <div className="mt-3 grid gap-4 sm:grid-cols-3">
+            {phases.map((phase) => (
+              <Field key={phase.key} label={phase.label} hint={phase.hint}>
+                <select
+                  value={extras.daytimeSkins[phase.key]}
+                  onChange={(event) => setPhase({ [phase.key]: event.target.value } as Partial<typeof extras.daytimeSkins>)}
+                  className="field w-full"
+                >
+                  {SKIN_CHOICES.map((choice) => (
+                    <option key={choice.value} value={choice.value}>{choice.label}</option>
+                  ))}
+                </select>
+              </Field>
+            ))}
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 function AppearanceSettings({ draft, update }: PaneProps) {
   const appearance = draft.appearance;
   const night = appearance.night;
@@ -2095,6 +2146,8 @@ function AppearanceSettings({ draft, update }: PaneProps) {
           ]}
         />
       </Section>
+
+      <ExtrasSection draft={draft} update={update} />
 
       <Section
         title="Größe der Oberfläche"

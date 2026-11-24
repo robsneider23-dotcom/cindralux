@@ -1,4 +1,4 @@
-import { Activity, Bus, CalendarDays, House, ListChecks, Sparkles, Sun, Trash2 } from "lucide-react";
+import { Activity, Bus, Eye, CalendarDays, House, ListChecks, Sparkles, Sun, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { DashboardPanelId } from "@shared/types";
 import { Panel } from "../Panel";
@@ -11,6 +11,7 @@ import { TodayAgenda } from "../TodayAgenda";
 import { TrashPickupCard } from "../TrashPickupCard";
 import { WeatherCard } from "../WeatherCard";
 import { TransitPanel } from "../TransitPanel";
+import { FarViewPanel } from "../FarViewPanel";
 import { useDashboard } from "@/lib/store";
 
 /**
@@ -60,6 +61,13 @@ export interface PanelDefinition {
 }
 
 export const PANEL_DEFINITIONS: PanelDefinition[] = [
+  {
+    id: "farview",
+    label: "Fernansicht",
+    icon: <Eye size={14} strokeWidth={1.7} />,
+    grow: true,
+    render: (className) => <FarViewPanel className={className} />,
+  },
   {
     id: "agenda",
     label: "Heute",

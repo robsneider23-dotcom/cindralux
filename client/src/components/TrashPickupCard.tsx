@@ -1,6 +1,8 @@
-import { AlertTriangle, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useClock } from "@/hooks/useClock";
 import type { TrashPickup } from "@shared/types";
-import { useTrashData } from "@/lib/store";
+import { useDashboard, useTrashData } from "@/lib/store";
 import { formatWeekday, formatDateShort } from "@/lib/format";
 import { cx, withAlpha } from "@/lib/utils";
 import { Panel, EmptyState, LoadingState } from "./Panel";
@@ -27,8 +29,31 @@ function dayLabel(pickup: TrashPickup): string {
  * einen Warnzustand mit Glow — das ist die Information, die man vom Sofa aus
  * sehen muss, ohne hinzugehen.
  */
+/**
+ * "Tonne steht draußen" — gilt nur für das eine Abholdatum und nur auf
+ * diesem Gerät. Der Kiosk ist ein einziger Bildschirm, mehr braucht es nicht.
+ */
+function useTrashOut(date: string | undefined) {
+  const key = date ? `cindralux-trash-out-${date}` : null;
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    if (!key) return;
+    try { setOut(window.localStorage.getItem(key) === "1"); } catch { setOut(false); }
+  }, [key]);
+  const mark = () => {
+    setOut(true);
+    if (!key) return;
+    try { window.localStorage.setItem(key, "1"); } catch { /* ohne Speicher nur bis zum Neuladen */ }
+  };
+  return { out, mark };
+}
+
 export function TrashPickupCard({ className }: { className?: string }) {
   const { data: trash, loading, error } = useTrashData();
+  const { config } = useDashboard();
+  const now = useClock(false);
+  const firstDate = trash?.upcoming[0]?.date;
+  const { out, mark } = useTrashOut(firstDate);
 
   if ((loading && trash === null)) {
     return (
@@ -65,7 +90,13 @@ export function TrashPickupCard({ className }: { className?: string }) {
   const groups = groupSameDay(trash.upcoming).slice(0, 10);
   const nextGroup = groups[0] ?? [];
   const first = nextGroup[0] as TrashPickup;
-  const urgent = first.isToday || first.isTomorrow;
+  // Am Vorabend ab 18 Uhr (und am Abholtag bis 10 Uhr) ist die Tonne
+  // dran — vorher reicht der ruhige Hinweis "Bald fällig".
+  const evening =
+    (config?.extras?.trashEvening ?? true) &&
+    ((first.isTomorrow && now.getHours() >= 18) ||
+      (first.isToday && now.getHours() < 10));
+  const urgent = (first.isToday || first.isTomorrow) && !out;
   const laterGroups = groups.slice(1);
 
   return (
@@ -146,6 +177,25 @@ export function TrashPickupCard({ className }: { className?: string }) {
           )}
         </div>
       </div>
+
+      {evening && (
+        <div className="mx-4 mb-3">
+          {out ? (
+            <div className="flex items-center gap-2 text-sm text-zinc-300">
+              <Check size={18} strokeWidth={2} className="text-signal-ok" />
+              Tonne steht draußen
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={mark}
+              className="btn w-full border-accent/50 bg-accent/15 text-base normal-case tracking-normal text-zinc-50"
+            >
+              Tonne steht draußen
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Danach */}
       {laterGroups.length > 0 && (

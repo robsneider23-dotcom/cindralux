@@ -12,7 +12,7 @@ const url = text.refine((value) => {
   if (!value || value === '__clear__') return true;
   try { safeHttpUrl(value.replace(/^webcal:\/\//i, 'https://'), true); return true; } catch { return false; }
 }, 'Ungültige HTTP(S)-Adresse.');
-const panel = z.enum(['agenda', 'trash', 'transit', 'calendar', 'weather', 'smarthome', 'sensors', 'assistant', 'lists']);
+const panel = z.enum(['agenda', 'trash', 'transit', 'calendar', 'weather', 'smarthome', 'sensors', 'assistant', 'lists', 'farview']);
 const arrays: Record<string, z.ZodType> = {
   calendars: z.array(z.object({
     id, name: text, color, url: url.optional().default(''), enabled: z.boolean(),
@@ -43,9 +43,12 @@ const enums: Record<string, [string, ...string[]]> = {
   'appearance.themeMode': ['ember', 'crimson', 'graphite', 'mint', 'violet', 'amber', 'slate', 'rose', 'custom'],
   'appearance.fontPairing': ['standard', 'grotesk', 'sora', 'manrope', 'public', 'outfit'],
   'appearance.skin': ['default', 'phosphor', 'broadsheet', 'aurora', 'schema', 'dusk-garden', 'herbarium', 'chintz', 'greenhouse', 'petal-wash', 'ikebana', 'cockpit', 'neumorph', 'neon-grid', 'holoform', 'circuit'],
+  'extras.daytimeSkins.morning': ['default', 'phosphor', 'broadsheet', 'aurora', 'schema', 'dusk-garden', 'herbarium', 'chintz', 'greenhouse', 'petal-wash', 'ikebana', 'cockpit', 'neumorph', 'neon-grid', 'holoform', 'circuit'],
+  'extras.daytimeSkins.day': ['default', 'phosphor', 'broadsheet', 'aurora', 'schema', 'dusk-garden', 'herbarium', 'chintz', 'greenhouse', 'petal-wash', 'ikebana', 'cockpit', 'neumorph', 'neon-grid', 'holoform', 'circuit'],
+  'extras.daytimeSkins.evening': ['default', 'phosphor', 'broadsheet', 'aurora', 'schema', 'dusk-garden', 'herbarium', 'chintz', 'greenhouse', 'petal-wash', 'ikebana', 'cockpit', 'neumorph', 'neon-grid', 'holoform', 'circuit'],
   'appearance.colorScheme': ['dark', 'light', 'auto'],
   'appearance.onScreenKeyboard': ['off', 'auto', 'always'],
-  'layout.preset': ['standard', 'kalender-gross', 'zwei-spalten', 'tagesplan', 'wetterstation', 'smart-home', 'kueche', 'nur-kalender', 'uebersicht', 'assistent', 'custom'],
+  'layout.preset': ['standard', 'kalender-gross', 'zwei-spalten', 'tagesplan', 'wetterstation', 'smart-home', 'kueche', 'nur-kalender', 'uebersicht', 'assistent', 'fernansicht', 'custom'],
   'idle.slideshow.source': ['local', 'google', 'both'],
   'idle.slideshow.order': ['mix', 'date', 'person'],
   'idle.slideshow.transition': ['fade', 'fade-zoom', 'ken-burns', 'blur-fade', 'glow-dissolve', 'slide-left', 'slide-right', 'slide-up', 'slide-down', 'push-left', 'push-up', 'wipe-left', 'wipe-right', 'wipe-up', 'wipe-diagonal', 'wipe-circle', 'blinds-vertical', 'blinds-horizontal', 'shutter', 'scanline'],

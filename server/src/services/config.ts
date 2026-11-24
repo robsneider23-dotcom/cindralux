@@ -344,6 +344,13 @@ export const DEFAULT_CONFIG: AppConfig = {
     uiScale: 1,
   },
   calendarRefreshMinutes: 15,
+  extras: {
+    birthdayBanner: true,
+    frostWarning: true,
+    trashEvening: true,
+    daytimeSkins: { enabled: false, morning: 'greenhouse', day: 'default', evening: 'dusk-garden' },
+    weatherAccent: false,
+  },
 };
 
 let cached: AppConfig | null = null;
@@ -442,6 +449,11 @@ function merge(base: AppConfig, patch: Partial<AppConfig> | null): AppConfig {
       },
     },
     calendarRefreshMinutes: patch.calendarRefreshMinutes ?? base.calendarRefreshMinutes,
+    extras: {
+      ...base.extras,
+      ...patch.extras,
+      daytimeSkins: { ...base.extras.daytimeSkins, ...patch.extras?.daytimeSkins },
+    },
   };
 }
 

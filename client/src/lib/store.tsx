@@ -184,9 +184,10 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!config) return;
-    const { colorScheme, night, skin: skinId } = config.appearance;
+    const { colorScheme, night } = config.appearance;
     const root = document.documentElement;
     const heute = weather.data?.forecast?.[0];
+    const extras = config.extras;
 
     /*
      * Design-Richtung (appearance.skin): ein festes Gesamtpaket, siehe
@@ -194,10 +195,43 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
      * "default") legt der Skin Hell/Dunkel, Akzent und Schrift komplett
      * fest — themeMode/fontPairing/colorScheme greifen dann nicht.
      */
-    const skin = skinId && skinId !== 'default' ? skins[skinId as keyof typeof skins] : null;
-    root.dataset.skin = skinId ?? 'default';
+    /*
+     * Design nach Tageszeit (extras.daytimeSkins): morgens bis 10 Uhr,
+     * tagsueber bis zwei Stunden vor Sonnenuntergang, danach abends. Die
+     * Nacht uebernimmt weiterhin der Nachtmodus.
+     */
+    const aktuellerSkin = (): string => {
+      if (!extras?.daytimeSkins?.enabled) return config.appearance.skin ?? 'default';
+      const jetzt = new Date();
+      const unter = heute?.sunset ? new Date(heute.sunset) : null;
+      const abendAb =
+        unter && !Number.isNaN(unter.getTime())
+          ? new Date(unter.getTime() - 2 * 60 * 60 * 1000)
+          : new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate(), 16);
+      if (jetzt.getHours() < 10 && jetzt.getHours() >= 4) return extras.daytimeSkins.morning;
+      if (jetzt < abendAb && jetzt.getHours() >= 10) return extras.daytimeSkins.day;
+      return extras.daytimeSkins.evening;
+    };
+
+    /** Akzent nach Wetter (extras.weatherAccent): eine Farbe je Wetterlage. */
+    const WETTERFARBE: Record<string, string> = {
+      clear: '#f5b301', partly: '#f59e0b', cloudy: '#94a3b8', fog: '#8fa8c8',
+      drizzle: '#38bdf8', rain: '#3b82f6', snow: '#e0f2fe', thunder: '#a78bfa',
+    };
+    const wetterAkzent = () => {
+      const icon = weather.data?.icon;
+      if (!extras?.weatherAccent || !icon) return;
+      const p = deriveAccentShades(WETTERFARBE[icon] ?? accents.ember.base);
+      const hell = root.dataset.theme === 'light';
+      root.style.setProperty('--accent', hexToRgbTriplet(hell ? p.hot : p.base));
+      root.style.setProperty('--accent-soft', hexToRgbTriplet(hell ? p.dim : p.soft));
+      root.style.setProperty('--accent-hot', hexToRgbTriplet(hell ? p.dim : p.hot));
+    };
 
     const anwenden = () => {
+      const skinId = aktuellerSkin();
+      const skin = skinId !== 'default' ? skins[skinId as keyof typeof skins] ?? null : null;
+      root.dataset.skin = skin ? skinId : 'default';
       if (skin) {
         const hell = skin.mode === 'light';
         const neu = hell ? 'light' : 'dark';
@@ -207,6 +241,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         root.style.setProperty('--accent-hot', hexToRgbTriplet(skin.accent.hot));
         root.style.setProperty('--font-sans', skin.fontSans);
         root.style.setProperty('--font-mono', skin.fontMono);
+        wetterAkzent();
         return;
       }
 
@@ -282,10 +317,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
       const schrift = fontPairings[config.appearance.fontPairing] ?? fontPairings.standard;
       root.style.setProperty('--font-sans', schrift.sans);
       root.style.setProperty('--font-mono', schrift.mono);
+      wetterAkzent();
     };
 
     anwenden();
-    if (colorScheme !== 'auto') return;
+    if (colorScheme !== 'auto' && !extras?.daytimeSkins?.enabled) return;
     const timer = window.setInterval(anwenden, 60_000);
     return () => window.clearInterval(timer);
   }, [config, weather.data]);

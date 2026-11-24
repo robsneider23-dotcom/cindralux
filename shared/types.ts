@@ -780,7 +780,8 @@ export type DashboardPanelId =
   | 'smarthome'
   | 'sensors'
   | 'assistant'
-  | 'lists';
+  | 'lists'
+  | 'farview';
 
 /** Eine Spalte des Rasters: Breite plus Panels von oben nach unten. */
 export interface LayoutColumn {
@@ -804,6 +805,7 @@ export type LayoutPresetId =
   | 'nur-kalender'
   | 'uebersicht'
   | 'assistent'
+  | 'fernansicht'
   | 'custom';
 
 export interface LayoutConfig {
@@ -908,7 +910,27 @@ export interface CalendarViewConfig {
   autoReturnMinutes: number;
 }
 
+/** Kleine Komfortfunktionen rund um Hinweise und automatische Optik. */
+export interface ExtrasConfig {
+  /** Geburtstag am Tag selbst gross unter der Kopfzeile. */
+  birthdayBanner: boolean;
+  /** Morgens (5–11 Uhr) bei Temperatur <= 0 °C ein Glaettehinweis. */
+  frostWarning: boolean;
+  /** Ab 18 Uhr am Vortag hebt sich die Muellkarte hervor, mit "Tonne steht draussen". */
+  trashEvening: boolean;
+  /** Skin je Tagesphase; "night" uebernimmt weiterhin der Nachtmodus. */
+  daytimeSkins: {
+    enabled: boolean;
+    morning: SkinId;
+    day: SkinId;
+    evening: SkinId;
+  };
+  /** Akzentfarbe folgt dem aktuellen Wetter. */
+  weatherAccent: boolean;
+}
+
 export interface AppConfig {
+  extras: ExtrasConfig;
   calendars: CalendarSource[];
   trashRules: TrashRule[];
   trash: TrashConfig;

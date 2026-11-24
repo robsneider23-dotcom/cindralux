@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { StatusHeader } from "./StatusHeader";
+import { NoticeBar } from "./NoticeBar";
 import { CindraluxBackground } from "./CindraluxBackground";
 import { NightOverlay } from "./NightOverlay";
 import { TimerOverlay } from "./TimerOverlay";
@@ -109,6 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     >
       <CindraluxBackground />
       <StatusHeader onOpenSettings={openSettings} />
+      <NoticeBar />
       <main className="relative z-10 flex min-h-0 flex-1 flex-col gap-2.5">
         {children}
       </main>
