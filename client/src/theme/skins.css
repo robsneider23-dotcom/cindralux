@@ -4,6 +4,10 @@
  * Einstellungen unter "Aussehen". "default" (kein `data-skin`-Attribut)
  * aendert nichts am bestehenden Verhalten.
  *
+ * Die Farbbloecke tragen zusaetzlich [data-theme], damit sie spezifischer
+ * sind als html[data-theme='light'] in index.css — das steht im Bundle
+ * spaeter und gewann vorher bei hellen Skins.
+ *
  * Jeder Block ueberschreibt exakt dieselben CSS-Variablen wie das
  * Hell/Dunkel-Umschalten in index.css — surface/ink/hairline/shade/signal
  * kommen ausschliesslich hierueber, nie inline. --accent* und --font-* setzt
@@ -17,98 +21,98 @@
  * Kontraststruktur, andere Farbe) — Skript siehe Kommentar am Dateiende.
  */
 
-html[data-skin='phosphor'] {
+html[data-skin='phosphor'][data-theme] {
   --surface-900: 16 33 26; --surface-800: 20 37 31; --surface-700: 25 42 37; --surface-600: 29 47 43; --surface-500: 34 52 48; --surface-400: 40 58 55; --surface-300: 48 67 65;
   --ink-50: 241 249 244; --ink-100: 235 243 239; --ink-200: 220 228 226; --ink-300: 205 212 212; --ink-400: 157 164 168; --ink-500: 141 151 157; --ink-600: 119 129 137; --ink-700: 64 71 73; --ink-800: 41 48 46; --ink-900: 26 34 32;
   --hairline: 246 253 249; --shade: 6 18 10;
   --signal-ok: 55 212 150; --signal-warn: 230 195 47; --signal-err: 224 82 98; --signal-info: 39 212 225; --signal-idle: 108 126 123;
 }
-html[data-skin='broadsheet'] {
+html[data-skin='broadsheet'][data-theme] {
   --surface-900: 228 219 203; --surface-800: 230 222 205; --surface-700: 233 225 209; --surface-600: 231 223 207; --surface-500: 229 221 204; --surface-400: 225 216 199; --surface-300: 220 211 193;
   --ink-50: 43 40 38; --ink-100: 53 50 48; --ink-200: 63 60 60; --ink-300: 73 70 71; --ink-400: 89 86 88; --ink-500: 104 101 103; --ink-600: 118 115 118; --ink-700: 135 132 136; --ink-800: 180 177 180; --ink-900: 211 208 208;
   --hairline: 49 46 44; --shade: 53 50 44;
   --signal-ok: 28 128 94; --signal-warn: 183 95 26; --signal-err: 192 38 71; --signal-info: 37 124 144; --signal-idle: 97 94 98;
 }
-html[data-skin='aurora'] {
+html[data-skin='aurora'][data-theme] {
   --surface-900: 20 19 45; --surface-800: 24 23 49; --surface-700: 28 28 55; --surface-600: 32 32 60; --surface-500: 36 37 65; --surface-400: 42 43 72; --surface-300: 50 51 81;
   --ink-50: 239 238 247; --ink-100: 234 233 242; --ink-200: 219 218 229; --ink-300: 204 203 215; --ink-400: 156 155 172; --ink-500: 141 142 161; --ink-600: 118 120 141; --ink-700: 64 63 78; --ink-800: 41 40 52; --ink-900: 27 26 37;
   --hairline: 246 245 252; --shade: 6 5 16;
   --signal-ok: 55 193 159; --signal-warn: 230 175 56; --signal-err: 224 62 107; --signal-info: 39 193 234; --signal-idle: 108 106 131;
 }
-html[data-skin='schema'] {
+html[data-skin='schema'][data-theme] {
   --surface-900: 12 22 36; --surface-800: 14 24 40; --surface-700: 18 28 45; --surface-600: 21 32 49; --surface-500: 25 36 53; --surface-400: 29 41 58; --surface-300: 35 47 66;
   --ink-50: 231 233 237; --ink-100: 226 228 232; --ink-200: 211 213 219; --ink-300: 196 198 205; --ink-400: 149 151 163; --ink-500: 135 139 152; --ink-600: 113 117 133; --ink-700: 59 61 71; --ink-800: 37 39 45; --ink-900: 23 25 31;
   --hairline: 243 244 246; --shade: 1 3 7;
   --signal-ok: 48 191 144; --signal-warn: 223 173 42; --signal-err: 217 60 93; --signal-info: 32 191 219; --signal-idle: 101 104 117;
 }
-html[data-skin='dusk-garden'] {
+html[data-skin='dusk-garden'][data-theme] {
   --surface-900: 23 19 29; --surface-800: 26 22 32; --surface-700: 30 26 37; --surface-600: 34 30 42; --surface-500: 37 34 46; --surface-400: 42 39 52; --surface-300: 49 46 60;
   --ink-50: 238 237 239; --ink-100: 233 232 234; --ink-200: 218 216 221; --ink-300: 203 201 207; --ink-400: 155 154 164; --ink-500: 140 140 152; --ink-600: 117 119 133; --ink-700: 63 61 70; --ink-800: 40 39 43; --ink-900: 26 25 29;
   --hairline: 245 244 245; --shade: 5 3 5;
   --signal-ok: 53 190 142; --signal-warn: 228 172 39; --signal-err: 222 60 90; --signal-info: 37 190 217; --signal-idle: 106 104 115;
 }
-html[data-skin='herbarium'] {
+html[data-skin='herbarium'][data-theme] {
   --surface-900: 228 219 203; --surface-800: 230 221 205; --surface-700: 233 225 210; --surface-600: 232 223 207; --surface-500: 229 220 204; --surface-400: 225 216 199; --surface-300: 220 211 193;
   --ink-50: 46 43 40; --ink-100: 56 52 50; --ink-200: 66 62 62; --ink-300: 76 72 72; --ink-400: 91 88 88; --ink-500: 106 103 104; --ink-600: 120 116 118; --ink-700: 136 133 135; --ink-800: 180 177 178; --ink-900: 210 207 206;
   --hairline: 52 49 46; --shade: 53 49 44;
   --signal-ok: 28 127 94; --signal-warn: 183 95 25; --signal-err: 191 37 70; --signal-info: 36 124 144; --signal-idle: 96 94 97;
 }
-html[data-skin='chintz'] {
+html[data-skin='chintz'][data-theme] {
   --surface-900: 14 19 20; --surface-800: 17 22 24; --surface-700: 21 27 30; --surface-600: 25 31 34; --surface-500: 29 36 39; --surface-400: 34 41 46; --surface-300: 42 49 54;
   --ink-50: 239 240 240; --ink-100: 233 234 235; --ink-200: 218 219 221; --ink-300: 203 204 207; --ink-400: 154 155 164; --ink-500: 139 142 152; --ink-600: 116 120 132; --ink-700: 61 62 69; --ink-800: 38 39 42; --ink-900: 24 25 28;
   --hairline: 244 245 244; --shade: 2 4 3;
   --signal-ok: 49 191 139; --signal-warn: 224 174 36; --signal-err: 218 61 88; --signal-info: 33 191 214; --signal-idle: 103 105 112;
 }
-html[data-skin='greenhouse'] {
+html[data-skin='greenhouse'][data-theme] {
   --surface-900: 233 241 234; --surface-800: 235 243 236; --surface-700: 238 246 239; --surface-600: 236 244 237; --surface-500: 234 242 234; --surface-400: 231 238 230; --surface-300: 226 234 225;
   --ink-50: 37 39 40; --ink-100: 47 49 51; --ink-200: 58 60 64; --ink-300: 69 70 75; --ink-400: 85 87 93; --ink-500: 101 103 109; --ink-600: 116 117 124; --ink-700: 134 135 143; --ink-800: 180 182 189; --ink-900: 213 214 219;
   --hairline: 44 45 47; --shade: 54 54 50;
   --signal-ok: 30 134 103; --signal-warn: 185 101 35; --signal-err: 194 44 80; --signal-info: 39 130 154; --signal-idle: 99 100 107;
 }
-html[data-skin='petal-wash'] {
+html[data-skin='petal-wash'][data-theme] {
   --surface-900: 244 230 234; --surface-800: 247 232 237; --surface-700: 251 237 242; --surface-600: 248 234 239; --surface-500: 246 231 235; --surface-400: 241 226 229; --surface-300: 234 220 222;
   --ink-50: 39 35 39; --ink-100: 49 45 50; --ink-200: 60 55 63; --ink-300: 71 66 74; --ink-400: 87 82 92; --ink-500: 103 99 108; --ink-600: 118 113 123; --ink-700: 136 131 142; --ink-800: 182 178 188; --ink-900: 215 210 218;
   --hairline: 46 41 46; --shade: 56 50 49;
   --signal-ok: 32 129 102; --signal-warn: 187 96 34; --signal-err: 196 39 78; --signal-info: 41 125 152; --signal-idle: 101 95 106;
 }
-html[data-skin='ikebana'] {
+html[data-skin='ikebana'][data-theme] {
   --surface-900: 239 237 230; --surface-800: 242 239 233; --surface-700: 245 243 237; --surface-600: 243 241 234; --surface-500: 241 238 231; --surface-400: 236 233 226; --surface-300: 230 228 219;
   --ink-50: 38 37 39; --ink-100: 48 47 49; --ink-200: 59 58 62; --ink-300: 70 69 73; --ink-400: 86 85 91; --ink-500: 102 101 107; --ink-600: 116 116 122; --ink-700: 134 134 141; --ink-800: 181 181 187; --ink-900: 214 213 217;
   --hairline: 44 44 45; --shade: 55 53 49;
   --signal-ok: 31 132 101; --signal-warn: 186 100 33; --signal-err: 194 42 78; --signal-info: 40 129 151; --signal-idle: 99 99 105;
 }
-html[data-skin='cockpit'] {
+html[data-skin='cockpit'][data-theme] {
   --surface-900: 10 15 20; --surface-800: 14 18 24; --surface-700: 17 23 29; --surface-600: 21 27 34; --surface-500: 25 31 38; --surface-400: 30 37 44; --surface-300: 37 44 53;
   --ink-50: 240 241 241; --ink-100: 235 235 237; --ink-200: 219 220 223; --ink-300: 204 205 209; --ink-400: 155 156 165; --ink-500: 140 142 153; --ink-600: 117 120 133; --ink-700: 61 62 69; --ink-800: 38 38 42; --ink-900: 24 24 27;
   --hairline: 243 244 244; --shade: 1 2 3;
   --signal-ok: 47 189 139; --signal-warn: 222 171 36; --signal-err: 216 59 87; --signal-info: 31 189 214; --signal-idle: 101 103 112;
 }
-html[data-skin='neumorph'] {
+html[data-skin='neumorph'][data-theme] {
   --surface-900: 233 235 237; --surface-800: 235 237 239; --surface-700: 237 240 242; --surface-600: 236 238 240; --surface-500: 234 236 237; --surface-400: 231 233 234; --surface-300: 227 229 229;
   --ink-50: 33 34 37; --ink-100: 44 44 48; --ink-200: 55 55 61; --ink-300: 66 66 72; --ink-400: 82 83 90; --ink-500: 99 99 107; --ink-600: 114 114 123; --ink-700: 132 132 142; --ink-800: 180 180 189; --ink-900: 213 213 219;
   --hairline: 40 40 43; --shade: 55 53 51;
   --signal-ok: 30 133 104; --signal-warn: 185 100 36; --signal-err: 194 43 81; --signal-info: 39 129 155; --signal-idle: 99 99 108;
 }
-html[data-skin='neon-grid'] {
+html[data-skin='neon-grid'][data-theme] {
   --surface-900: 14 11 24; --surface-800: 17 14 28; --surface-700: 21 18 33; --surface-600: 24 22 37; --surface-500: 27 26 41; --surface-400: 32 31 47; --surface-300: 39 38 54;
   --ink-50: 241 240 242; --ink-100: 235 235 237; --ink-200: 220 219 224; --ink-300: 204 204 209; --ink-400: 156 155 165; --ink-500: 140 142 154; --ink-600: 117 119 133; --ink-700: 61 61 69; --ink-800: 38 38 42; --ink-900: 24 23 28;
   --hairline: 243 243 245; --shade: 2 1 4;
   --signal-ok: 49 187 140; --signal-warn: 224 169 37; --signal-err: 218 57 88; --signal-info: 33 187 215; --signal-idle: 102 101 113;
 }
-html[data-skin='holoform'] {
+html[data-skin='holoform'][data-theme] {
   --surface-900: 243 243 244; --surface-800: 245 245 246; --surface-700: 248 249 250; --surface-600: 246 247 247; --surface-500: 244 244 244; --surface-400: 240 240 240; --surface-300: 234 235 234;
   --ink-50: 30 30 34; --ink-100: 41 41 45; --ink-200: 52 52 58; --ink-300: 63 63 69; --ink-400: 80 80 88; --ink-500: 97 97 105; --ink-600: 112 112 121; --ink-700: 131 131 141; --ink-800: 180 180 189; --ink-900: 214 214 220;
   --hairline: 37 37 40; --shade: 56 54 52;
   --signal-ok: 32 134 106; --signal-warn: 187 102 37; --signal-err: 196 45 82; --signal-info: 41 131 156; --signal-idle: 101 101 109;
 }
-html[data-skin='circuit'] {
+html[data-skin='circuit'][data-theme] {
   --surface-900: 10 14 15; --surface-800: 13 17 19; --surface-700: 17 22 25; --surface-600: 21 26 30; --surface-500: 26 31 35; --surface-400: 31 37 41; --surface-300: 39 45 50;
   --ink-50: 240 241 241; --ink-100: 235 235 236; --ink-200: 219 220 222; --ink-300: 204 204 208; --ink-400: 155 155 164; --ink-500: 140 142 152; --ink-600: 117 120 132; --ink-700: 61 61 68; --ink-800: 38 38 41; --ink-900: 23 24 26;
   --hairline: 243 243 243; --shade: 1 2 1;
   --signal-ok: 47 188 136; --signal-warn: 222 171 33; --signal-err: 216 58 84; --signal-info: 31 188 211; --signal-idle: 101 102 109;
 }
 
-html[data-skin='sonntagmorgen'] {
+html[data-skin='sonntagmorgen'][data-theme] {
   /* Von Hand aus dem Entwurf "Sonntagmorgen" (Creme #FFF6EC, Tinte #2B2118),
      nicht per gen-skins.mjs — Rampe aber in derselben Struktur wie die
      anderen hellen Skins: 900 = Seitengrund, 700 = Karte. */
@@ -116,6 +120,21 @@ html[data-skin='sonntagmorgen'] {
   --ink-50: 43 33 24; --ink-100: 54 42 32; --ink-200: 66 52 40; --ink-300: 78 62 49; --ink-400: 92 70 54; --ink-500: 107 84 68; --ink-600: 138 90 60; --ink-700: 166 136 114; --ink-800: 205 184 166; --ink-900: 232 217 203;
   --hairline: 43 33 24; --shade: 120 70 30;
   --signal-ok: 29 128 82; --signal-warn: 184 112 0; --signal-err: 196 52 44; --signal-info: 40 91 143; --signal-idle: 120 104 92;
+}
+
+html[data-skin='sommerwiese'][data-theme] {
+  /* Von Hand aus dem Entwurf "Sommerwiese" (Himmel #CDEBFF, Tinte #13314A). */
+  --surface-900: 205 235 255; --surface-800: 214 239 255; --surface-700: 255 255 255; --surface-600: 247 252 255; --surface-500: 240 248 255; --surface-400: 228 241 252; --surface-300: 210 230 245;
+  --ink-50: 19 49 74; --ink-100: 27 58 84; --ink-200: 36 68 95; --ink-300: 46 80 107; --ink-400: 46 85 115; --ink-500: 74 99 120; --ink-600: 90 115 135; --ink-700: 130 150 166; --ink-800: 180 196 208; --ink-900: 215 226 235;
+  --hairline: 19 49 74; --shade: 30 80 40;
+  --signal-ok: 47 122 58; --signal-warn: 180 86 31; --signal-err: 190 50 70; --signal-info: 27 94 140; --signal-idle: 100 115 128;
+}
+html[data-skin='abendgluehen'][data-theme] {
+  /* Von Hand aus dem Entwurf "Abendgluehen" (Nacht #1E1A3C, Karte #2C2658). */
+  --surface-900: 30 26 60; --surface-800: 36 31 72; --surface-700: 44 38 88; --surface-600: 50 44 98; --surface-500: 56 49 106; --surface-400: 61 54 114; --surface-300: 72 64 130;
+  --ink-50: 255 246 236; --ink-100: 250 240 232; --ink-200: 236 228 240; --ink-300: 222 214 242; --ink-400: 207 199 240; --ink-500: 180 172 220; --ink-600: 150 142 196; --ink-700: 95 88 150; --ink-800: 64 58 112; --ink-900: 40 35 78;
+  --hairline: 255 246 236; --shade: 10 6 30;
+  --signal-ok: 94 224 200; --signal-warn: 255 216 107; --signal-err: 255 126 168; --signal-info: 159 216 255; --signal-idle: 130 122 170;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -268,6 +287,56 @@ html[data-skin='sonntagmorgen'] .header-clock > div:last-child {
 html[data-skin='sonntagmorgen'] .header-clock > div:last-child > div:first-child { font-weight: 900; font-size: clamp(1rem, 1.5vw, 1.3rem); }
 html[data-skin='sonntagmorgen'] .header-clock > div:last-child > div:last-child { font-weight: 800; color: rgb(var(--ink-200)); }
 
+/* Sommerwiese: weisse Karten auf der Wiese, Kopfzeile frei am Himmel. */
+html[data-skin='sommerwiese'] .panel {
+  border-radius: 32px; border: none; background: rgb(var(--surface-700));
+  box-shadow: 0 10px 30px rgb(30 80 40 / 0.15);
+}
+html[data-skin='sommerwiese'] .panel-head { background: transparent; border-bottom: none; padding-left: 1.25rem; padding-right: 1.25rem; }
+html[data-skin='sommerwiese'] .panel-head .label,
+html[data-skin='sommerwiese'] .panel-head h2 { font-weight: 700; letter-spacing: 0.1em; color: rgb(47 122 58); }
+html[data-skin='sommerwiese'] header.panel { background: transparent; box-shadow: none; }
+html[data-skin='sommerwiese'] .panel[data-window='weather'] { background: #eaf6ff; }
+html[data-skin='sommerwiese'] .panel[data-window='agenda'] { background: #fff4d1; }
+html[data-skin='sommerwiese'] .header-clock .digits { font-weight: 700; text-shadow: none; color: rgb(var(--ink-50)); letter-spacing: -0.02em; }
+html[data-skin='sommerwiese'] .header-clock > div:first-child > .digits:not(.self-end) { font-size: clamp(2.6rem, 6.2vw, 5rem); }
+html[data-skin='sommerwiese'] .header-clock > div:last-child { border-left-color: rgb(var(--ink-50) / 0.15); }
+html[data-skin='sommerwiese'] .header-clock > div:last-child > div:first-child { font-weight: 700; font-size: clamp(1rem, 1.5vw, 1.3rem); }
+
+/* Abendgluehen: violette Karten, Muell mint, Heute pink, Uhr mit Sonnenuntergang. */
+html[data-skin='abendgluehen'] .panel {
+  border-radius: 32px; border: none; background: rgb(var(--surface-700)); box-shadow: none;
+}
+html[data-skin='abendgluehen'] .panel-head { background: transparent; border-bottom: none; padding-left: 1.25rem; padding-right: 1.25rem; }
+html[data-skin='abendgluehen'] .panel-head .label,
+html[data-skin='abendgluehen'] .panel-head h2 { font-weight: 700; letter-spacing: 0.1em; color: rgb(207 199 240); }
+/* Helle Kacheln: Tinte lokal auf dunkel drehen, damit der Inhalt lesbar bleibt. */
+html[data-skin='abendgluehen'] .panel[data-window='trash'],
+html[data-skin='abendgluehen'] .panel[data-window='agenda'] {
+  --ink-50: 20 22 40; --ink-100: 26 28 48; --ink-200: 32 34 56; --ink-300: 40 42 64; --ink-400: 48 50 72; --ink-500: 60 62 84; --ink-600: 72 74 96; --ink-700: 110 112 130; --ink-800: 160 162 176; --ink-900: 200 202 210;
+  --hairline: 20 22 40;
+}
+html[data-skin='abendgluehen'] .panel[data-window='trash'] { background: #5ee0c8; }
+html[data-skin='abendgluehen'] .panel[data-window='agenda'] { background: #ff7ea8; }
+html[data-skin='abendgluehen'] .panel[data-window='trash'] .panel-head h2,
+html[data-skin='abendgluehen'] .panel[data-window='agenda'] .panel-head h2 { color: rgb(var(--ink-50)); }
+html[data-skin='abendgluehen'] .header-clock {
+  position: relative; overflow: hidden; isolation: isolate;
+  align-self: stretch; margin-block: -0.5rem; padding: 0.65rem 9rem 0.65rem 1.4rem;
+  border-radius: 26px; background: rgb(var(--surface-400));
+}
+html[data-skin='abendgluehen'] .header-clock::before,
+html[data-skin='abendgluehen'] .header-clock::after {
+  content: ''; position: absolute; z-index: -1; border-radius: 50%; left: auto;
+}
+html[data-skin='abendgluehen'] .header-clock::before { right: -10px; bottom: -70px; width: 150px; height: 150px; background: #ffa54c; }
+html[data-skin='abendgluehen'] .header-clock::after { right: 20px; bottom: -48px; width: 90px; height: 90px; background: #ff7ea8; }
+html[data-skin='abendgluehen'] .header-clock .digits { font-weight: 800; text-shadow: none; color: rgb(var(--ink-50)); letter-spacing: -0.02em; }
+html[data-skin='abendgluehen'] .header-clock > div:first-child > .digits:not(.self-end) { font-size: clamp(2.6rem, 6.2vw, 5rem); }
+html[data-skin='abendgluehen'] .header-clock > div:first-child > .digits.animate-pulse-soft { color: #ffd86b; }
+html[data-skin='abendgluehen'] .header-clock > div:last-child { border-left-color: rgb(var(--ink-50) / 0.15); }
+html[data-skin='abendgluehen'] .header-clock > div:last-child > div:first-child { font-weight: 700; font-size: clamp(1rem, 1.5vw, 1.3rem); }
+
 /* -------------------------------------------------------------------------- */
 /* Atmosphaere — ein zusaetzlicher, rein dekorativer Layer hinter dem Inhalt, */
 /* eingehaengt von CindraluxBackground.tsx als <div class="skin-atmosphere">  */
@@ -344,6 +413,18 @@ html[data-skin='sonntagmorgen'] .skin-atmosphere {
     radial-gradient(34% 40% at 100% -8%, rgb(255 138 101 / 0.32), transparent 70%),
     radial-gradient(30% 34% at -6% 108%, rgb(255 212 92 / 0.34), transparent 70%),
     radial-gradient(22% 26% at 62% 104%, rgb(201 240 220 / 0.5), transparent 70%);
+}
+html[data-skin='sommerwiese'] .skin-atmosphere {
+  background:
+    radial-gradient(circle at calc(100% - 360px) 40px, #ffd23f 0 70px, rgb(255 229 138 / 0.6) 71px 96px, transparent 97px),
+    radial-gradient(60% 42% at 18% 118%, #9bdb8a 0 99%, transparent 100%),
+    radial-gradient(70% 44% at 85% 122%, #7bc86c 0 99%, transparent 100%);
+}
+html[data-skin='abendgluehen'] .skin-atmosphere {
+  background:
+    radial-gradient(40% 30% at 50% 112%, rgb(255 165 76 / 0.22), transparent 70%),
+    radial-gradient(30% 24% at 12% 104%, rgb(255 126 168 / 0.16), transparent 70%),
+    radial-gradient(28% 24% at 92% -6%, rgb(94 224 200 / 0.1), transparent 70%);
 }
 /* Greenhouse & Neumorph: bewusst kein zusaetzliches Muster — die flaechige
    Karten- bzw. geprägte Optik traegt sich selbst. */

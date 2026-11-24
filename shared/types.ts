@@ -722,7 +722,9 @@ export type SkinId =
   | 'neon-grid'
   | 'holoform'
   | 'circuit'
-  | 'sonntagmorgen';
+  | 'sonntagmorgen'
+  | 'sommerwiese'
+  | 'abendgluehen';
 
 /**
  * Nachtabsenkung. Ein Panel im Flur, das nachts voll leuchtet, ist nach einer
