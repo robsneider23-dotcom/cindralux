@@ -71,7 +71,7 @@ export function StatusHeader({
 
       <ClockPanel
         showSeconds={config?.appearance.showSeconds ?? true}
-        className="shrink-0"
+        className="header-clock shrink-0"
       />
 
       {/* Wetter-Kurzinfo — waechst mit der Breite mit */}

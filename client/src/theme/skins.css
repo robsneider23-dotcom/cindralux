@@ -244,6 +244,30 @@ html[data-skin='sonntagmorgen'] .panel[data-window='weather'] .panel-head h2,
 html[data-skin='sonntagmorgen'] .panel[data-window='agenda'] .panel-head h2 { color: rgb(var(--ink-50)); }
 html[data-skin='sonntagmorgen'] .panel[data-window='trash'] .panel-head h2 { color: #1d5c3b; }
 
+/* Sonntagmorgen: Uhr als Koralle-Kachel in der Kopfzeile (Haken: .header-clock
+   in StatusHeader.tsx). Ragt oben/unten bis an den Kopfzeilenrand. */
+html[data-skin='sonntagmorgen'] .header-clock {
+  position: relative; overflow: hidden; isolation: isolate;
+  align-self: stretch; margin-block: -0.5rem; padding: 0.65rem 1.6rem 0.65rem 1.4rem;
+  border-radius: 26px; background: #ff8a65; color: rgb(var(--ink-50));
+}
+html[data-skin='sonntagmorgen'] .header-clock::before {
+  content: ''; position: absolute; z-index: -1; right: -48px; top: -56px;
+  width: 150px; height: 150px; border-radius: 50%; background: #ffb199;
+}
+html[data-skin='sonntagmorgen'] .header-clock .digits {
+  font-weight: 900; color: rgb(var(--ink-50)); text-shadow: none; letter-spacing: -0.02em;
+}
+/* Stunden, Doppelpunkt, Minuten — die Sekunden (self-end) bleiben klein. */
+html[data-skin='sonntagmorgen'] .header-clock > div:first-child > .digits:not(.self-end) {
+  font-size: clamp(2.6rem, 6.2vw, 5rem);
+}
+html[data-skin='sonntagmorgen'] .header-clock > div:last-child {
+  border-left-color: rgb(var(--ink-50) / 0.18);
+}
+html[data-skin='sonntagmorgen'] .header-clock > div:last-child > div:first-child { font-weight: 900; font-size: clamp(1rem, 1.5vw, 1.3rem); }
+html[data-skin='sonntagmorgen'] .header-clock > div:last-child > div:last-child { font-weight: 800; color: rgb(var(--ink-200)); }
+
 /* -------------------------------------------------------------------------- */
 /* Atmosphaere — ein zusaetzlicher, rein dekorativer Layer hinter dem Inhalt, */
 /* eingehaengt von CindraluxBackground.tsx als <div class="skin-atmosphere">  */
