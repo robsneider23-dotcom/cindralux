@@ -32,6 +32,7 @@ import type {
   PublicAppConfig,
   RealtimeSessionResponse,
   TrashResponse,
+  TransitJourney,
   TransitResponse,
   TransitStopSuggestion,
   WeatherSummary,
@@ -119,6 +120,10 @@ export const api = {
   weather: (force = false) => request<WeatherSummary>(`/weather${force ? '?force=1' : ''}`),
 
   transit: () => request<TransitResponse>('/transit'),
+  transitToEvent: (location: string, start: string) =>
+    request<{ journey: TransitJourney | null }>(
+      `/transit/to-event?location=${encodeURIComponent(location)}&start=${encodeURIComponent(start)}`,
+    ),
   transitStops: (query: string) =>
     request<TransitStopSuggestion[]>(`/transit/stops?query=${encodeURIComponent(query)}`),
 

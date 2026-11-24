@@ -1,8 +1,10 @@
-import { Cake, Snowflake } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { Bus, Cake, Snowflake } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { TransitJourney } from "@shared/types";
+import { api } from "@/lib/api";
 import { useCalendarData, useDashboard } from "@/lib/store";
 import { useClock } from "@/hooks/useClock";
-import { formatTemp, toDateKey } from "@/lib/format";
+import { formatTemp, formatTime, toDateKey } from "@/lib/format";
 
 /**
  * Hinweisleiste unter der Kopfzeile. Zeigt nur, was heute wirklich zählt:
@@ -33,6 +35,36 @@ export function NoticeBar() {
       .map((event) => ({ id: event.id, name: birthdayName(event.title) }));
   }, [calendar, extras?.birthdayBanner, now]);
 
+  /*
+   * Abfahrt zum nächsten Termin mit Ort, sobald er in den nächsten drei
+   * Stunden beginnt. Ohne eingerichtete Haltestelle liefert der Server
+   * einfach nichts.
+   */
+  const transitEnabled = config?.transit.enabled === true && Boolean(config?.transit.stopId);
+  const target = useMemo(() => {
+    if (!transitEnabled) return null;
+    const limit = now.getTime() + 3 * 60 * 60 * 1000;
+    return (
+      (calendar?.events ?? [])
+        .filter((event) => !event.allDay && event.location && event.location.trim().length >= 3)
+        .filter((event) => {
+          const start = new Date(event.start).getTime();
+          return start > now.getTime() && start <= limit;
+        })
+        .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())[0] ?? null
+    );
+  }, [calendar, now, transitEnabled]);
+  const [journey, setJourney] = useState<TransitJourney | null>(null);
+  useEffect(() => {
+    setJourney(null);
+    if (!target?.location) return;
+    let aktiv = true;
+    api.transitToEvent(target.location, target.start)
+      .then((result) => { if (aktiv) setJourney(result.journey); })
+      .catch(() => { if (aktiv) setJourney(null); });
+    return () => { aktiv = false; };
+  }, [target?.id, target?.location, target?.start]);
+
   const hour = now.getHours();
   const frost =
     extras?.frostWarning === true &&
@@ -56,6 +88,15 @@ export function NoticeBar() {
       icon: <Snowflake size={24} strokeWidth={1.7} />,
       text: `Glättegefahr: ${formatTemp(weather.temperature)}, ${weather.description}`,
       tone: "border-signal-info/40 bg-signal-info/[0.12] text-zinc-50",
+    });
+  }
+
+  if (target && journey) {
+    notices.push({
+      key: `t-${target.id}`,
+      icon: <Bus size={24} strokeWidth={1.7} />,
+      text: `${target.title}: los um ${formatTime(journey.departure)} mit ${journey.lines.join(" → ")}, an ${formatTime(journey.arrival)}`,
+      tone: "border-white/[0.14] bg-white/[0.05] text-zinc-50",
     });
   }
 

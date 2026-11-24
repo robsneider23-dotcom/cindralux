@@ -50,7 +50,7 @@ import {
   redirectUri,
 } from '../services/google.ts';
 import { getWeather, invalidateWeatherCache } from '../services/weather.ts';
-import { getTransit, searchStops } from '../services/transit.ts';
+import { getTransit, planToEvent, searchStops } from '../services/transit.ts';
 import {
   callService,
   getStatus,
@@ -461,6 +461,20 @@ api.get(
   '/transit',
   route(async (_req, res) => {
     res.json(await getTransit());
+  }),
+);
+
+api.get(
+  '/transit/to-event',
+  route(async (req, res) => {
+    const location = String(req.query.location ?? '').slice(0, 200);
+    const start = String(req.query.start ?? '').slice(0, 40);
+    try {
+      res.json({ journey: await planToEvent(location, start) });
+    } catch {
+      // Ohne Verbindung einfach kein Hinweis — das ist kein Fehler fuers Panel.
+      res.json({ journey: null });
+    }
   }),
 );
 
