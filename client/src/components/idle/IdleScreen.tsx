@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock3 } from 'lucide-react';
+import { AlertTriangle, Clock3, Thermometer } from 'lucide-react';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { PhotoItem } from '@shared/types';
 import { api } from '@/lib/api';
@@ -67,7 +67,7 @@ export function IdleScreen({
   /** Einbrennschutz-Versatz in Pixeln — siehe useNightMode(). */
   shift?: { x: number; y: number };
 }) {
-  const { config, weather, calendar, trash } = useDashboard();
+  const { config, weather, calendar, trash, homeAssistant } = useDashboard();
   const showSeconds = config?.appearance.showSeconds ?? true;
   const now = useClock(showSeconds);
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
@@ -97,6 +97,27 @@ export function IdleScreen({
 
   const urgentTrash = trash?.next?.isToday || trash?.next?.isTomorrow ? trash.next : null;
   const hasPhotos = photos.length > 0 && slideshow?.enabled;
+
+  /** Konfigurierte Heizräume in derselben Reihenfolge wie im Smart-Home-Panel. */
+  const roomTemperatures = useMemo(() => {
+    const entities = new Map(
+      (homeAssistant?.entities ?? []).map((entity) => [entity.entityId, entity]),
+    );
+
+    return (config?.smartHomeActions ?? [])
+      .filter((action) => action.kind === 'climate' && action.entityId)
+      .map((action) => {
+        const entity = entities.get(action.entityId!);
+        const value = entity?.currentTemperature;
+        return {
+          id: action.id,
+          label: action.label,
+          temperature:
+            typeof value === 'number' && Number.isFinite(value) ? value : undefined,
+          available: entity?.state !== 'unavailable',
+        };
+      });
+  }, [config?.smartHomeActions, homeAssistant?.entities]);
 
   return (
     <Portal>
@@ -172,6 +193,40 @@ export function IdleScreen({
                 {formatWeekday(now)}, {formatDateLong(now)}
               </div>
             </div>
+          )}
+
+          {/* Mittig: Raumtemperaturen groß genug für den Blick aus der Entfernung. */}
+          {roomTemperatures.length > 0 && (
+            <section aria-label="Aktuelle Raumtemperaturen" className="w-full max-w-5xl self-center">
+              <div className="mb-2 flex items-center gap-2 text-[clamp(0.7rem,1.1vw,0.9rem)] uppercase tracking-label text-zinc-300">
+                <Thermometer size={17} strokeWidth={1.7} className="text-accent" />
+                Raumtemperaturen
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {roomTemperatures.map((room) => (
+                  <div
+                    key={room.id}
+                    className="rounded-[6px] border border-white/15 bg-black/55 px-4 py-3 shadow-lg backdrop-blur-md"
+                  >
+                    <div className="truncate text-[clamp(0.85rem,1.4vw,1.1rem)] font-medium text-zinc-200">
+                      {room.label}
+                    </div>
+                    <div
+                      className={cx(
+                        'digits mt-1 whitespace-nowrap text-[clamp(2rem,4.2vw,3.8rem)] font-light leading-none',
+                        room.available && room.temperature !== undefined
+                          ? 'text-zinc-50'
+                          : 'text-zinc-500',
+                      )}
+                    >
+                      {room.available && room.temperature !== undefined
+                        ? `${room.temperature.toFixed(1).replace('.0', '')} °C`
+                        : '— °C'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
 
           {/* Unten: Wetter, Termine und Weltuhren */}
