@@ -1,5 +1,5 @@
 import { House } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { HomeAssistantAction, HomeAssistantEntityState } from "@shared/types";
 import { api } from "@/lib/api";
 import { useDashboard } from "@/lib/store";
@@ -24,6 +24,8 @@ export function SmartHomePanel({
   // nächste Polling zu warten — sonst wirkt die Kachel träge.
   const [optimistic, setOptimistic] = useState<Record<string, string>>({});
   const [optimisticTemperatures, setOptimisticTemperatures] = useState<Record<string, number>>({});
+  const confirmTimers = useRef<Record<string, number>>({});
+  const fallbackTimers = useRef<Record<string, number>>({});
 
   const actions = config?.smartHomeActions ?? [];
   const mock = homeAssistant?.mode !== "live";
@@ -38,6 +40,50 @@ export function SmartHomePanel({
       map.set(id, { ...(map.get(id) ?? { entityId: id, state: "heat" }), temperature });
     return map;
   }, [homeAssistant, optimistic, optimisticTemperatures]);
+
+  const clearPendingTemperature = useCallback((entityId: string, expected?: number) => {
+    setOptimisticTemperatures((previous) => {
+      if (!(entityId in previous)) return previous;
+      if (expected !== undefined && previous[entityId] !== expected) return previous;
+      const next = { ...previous };
+      delete next[entityId];
+      return next;
+    });
+    window.clearTimeout(confirmTimers.current[entityId]);
+    window.clearTimeout(fallbackTimers.current[entityId]);
+    delete confirmTimers.current[entityId];
+    delete fallbackTimers.current[entityId];
+  }, []);
+
+  /*
+   * Home Assistant meldet nach einem Service-Call oft noch einige Sekunden den
+   * alten Sollwert. Ohne diese Haltephase springt die Anzeige kurz zurück und
+   * danach wieder vor. Der gewünschte Wert bleibt deshalb sichtbar, bis HA ihn
+   * mehrfach stabil übernommen hat; ein langer Fallback verhindert Hängenbleiben.
+   */
+  useEffect(() => {
+    const entities = new Map(
+      (homeAssistant?.entities ?? []).map((entity) => [entity.entityId, entity]),
+    );
+    for (const [entityId, desired] of Object.entries(optimisticTemperatures)) {
+      const actual = entities.get(entityId)?.temperature;
+      const confirmed = typeof actual === "number" && Math.abs(actual - desired) < 0.01;
+      if (confirmed && !confirmTimers.current[entityId]) {
+        confirmTimers.current[entityId] = window.setTimeout(
+          () => clearPendingTemperature(entityId, desired),
+          3000,
+        );
+      } else if (!confirmed && confirmTimers.current[entityId]) {
+        window.clearTimeout(confirmTimers.current[entityId]);
+        delete confirmTimers.current[entityId];
+      }
+    }
+  }, [clearPendingTemperature, homeAssistant?.entities, optimisticTemperatures]);
+
+  useEffect(() => () => {
+    for (const timer of Object.values(confirmTimers.current)) window.clearTimeout(timer);
+    for (const timer of Object.values(fallbackTimers.current)) window.clearTimeout(timer);
+  }, []);
 
   const stateOf = (action: HomeAssistantAction): TileState => {
     if (!action.entityId || action.entityId === "all") return "off";
@@ -98,34 +144,38 @@ export function SmartHomePanel({
   const setTemperature = useCallback(
     async (action: HomeAssistantAction, temperature: number) => {
       if (!action.entityId) return;
+      const entityId = action.entityId;
+      window.clearTimeout(confirmTimers.current[entityId]);
+      window.clearTimeout(fallbackTimers.current[entityId]);
+      delete confirmTimers.current[entityId];
+      delete fallbackTimers.current[entityId];
+      // Sofort anzeigen; langsame Tuya-/HA-Rückmeldungen dürfen nicht zurückflackern.
+      setOptimisticTemperatures((previous) => ({
+        ...previous,
+        [entityId]: temperature,
+      }));
       try {
         const result = await api.callService({
           domain: action.domain,
           service: action.service,
-          entityId: action.entityId,
+          entityId,
           serviceData: { temperature },
         });
         if (!result.ok) throw new Error(result.message);
-        setOptimisticTemperatures((prev) => ({
-          ...prev,
-          [action.entityId!]: result.entity?.temperature ?? temperature,
-        }));
-        window.setTimeout(() => {
-          setOptimisticTemperatures((prev) => {
-            const next = { ...prev };
-            delete next[action.entityId!];
-            return next;
-          });
-        }, 5000);
+        fallbackTimers.current[entityId] = window.setTimeout(
+          () => clearPendingTemperature(entityId, temperature),
+          35_000,
+        );
         setFeedback(result.message);
         void reloadHomeAssistant();
       } catch (error) {
+        clearPendingTemperature(entityId, temperature);
         setFeedback(error instanceof Error ? error.message : String(error));
       } finally {
         window.setTimeout(() => setFeedback(null), 3200);
       }
     },
-    [reloadHomeAssistant],
+    [clearPendingTemperature, reloadHomeAssistant],
   );
 
   const tiles = (

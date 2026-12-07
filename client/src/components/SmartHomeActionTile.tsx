@@ -290,7 +290,7 @@ function ClimateActionTile({
         <div className="mt-2 grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => void adjust(-0.5)}
+            onClick={() => void adjust(-1)}
             disabled={busy || unavailable || target === undefined || target <= min}
             aria-label={`${action.label} Solltemperatur senken`}
             className="flex h-11 min-w-0 items-center justify-center rounded-[3px] border border-white/[0.12] bg-black/25 text-zinc-100 active:bg-white/10 disabled:opacity-30"
@@ -299,7 +299,7 @@ function ClimateActionTile({
           </button>
           <button
             type="button"
-            onClick={() => void adjust(0.5)}
+            onClick={() => void adjust(1)}
             disabled={busy || unavailable || target === undefined || target >= max}
             aria-label={`${action.label} Solltemperatur erhöhen`}
             className="flex h-11 min-w-0 items-center justify-center rounded-[3px] border border-white/[0.12] bg-black/25 text-zinc-100 active:bg-white/10 disabled:opacity-30"

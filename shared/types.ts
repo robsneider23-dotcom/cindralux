@@ -323,7 +323,7 @@ export interface HomeAssistantAction {
   /** Kurzer Zusatz unter dem Label, z.B. "3 Lampen". */
   hint?: string;
   icon: SmartHomeIcon;
-  /** `climate` zeigt Ist-/Solltemperatur und erlaubt 0,5-°C-Schritte. */
+  /** `climate` zeigt Ist-/Solltemperatur und erlaubt 1-°C-Schritte. */
   kind: 'toggle' | 'scene' | 'climate';
   domain: string;
   service: string;
