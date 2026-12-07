@@ -277,32 +277,34 @@ function ClimateActionTile({
         </span>
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-        <button
-          type="button"
-          onClick={() => void adjust(-0.5)}
-          disabled={busy || unavailable || target === undefined || target <= min}
-          aria-label={`${action.label} Solltemperatur senken`}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[3px] border border-white/[0.12] bg-black/25 text-zinc-100 active:bg-white/10 disabled:opacity-30"
-        >
-          <Minus size={24} strokeWidth={2} />
-        </button>
-        <div className="min-w-0 text-center">
+      <div className="mt-auto pt-2.5">
+        <div className="text-center">
           <div className="text-3xs uppercase tracking-wide2 text-zinc-500">Soll</div>
           <div className="digits mt-0.5 whitespace-nowrap text-xl font-semibold text-zinc-50">
             {format(target)} °C
           </div>
           {mock && <div className="text-3xs text-zinc-500">Simulation</div>}
         </div>
-        <button
-          type="button"
-          onClick={() => void adjust(0.5)}
-          disabled={busy || unavailable || target === undefined || target >= max}
-          aria-label={`${action.label} Solltemperatur erhöhen`}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[3px] border border-white/[0.12] bg-black/25 text-zinc-100 active:bg-white/10 disabled:opacity-30"
-        >
-          <Plus size={24} strokeWidth={2} />
-        </button>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => void adjust(-0.5)}
+            disabled={busy || unavailable || target === undefined || target <= min}
+            aria-label={`${action.label} Solltemperatur senken`}
+            className="flex h-11 min-w-0 items-center justify-center rounded-[3px] border border-white/[0.12] bg-black/25 text-zinc-100 active:bg-white/10 disabled:opacity-30"
+          >
+            <Minus size={22} strokeWidth={2} />
+          </button>
+          <button
+            type="button"
+            onClick={() => void adjust(0.5)}
+            disabled={busy || unavailable || target === undefined || target >= max}
+            aria-label={`${action.label} Solltemperatur erhöhen`}
+            className="flex h-11 min-w-0 items-center justify-center rounded-[3px] border border-white/[0.12] bg-black/25 text-zinc-100 active:bg-white/10 disabled:opacity-30"
+          >
+            <Plus size={22} strokeWidth={2} />
+          </button>
+        </div>
       </div>
     </div>
   );

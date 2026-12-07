@@ -129,7 +129,7 @@ export function SmartHomePanel({
   );
 
   const tiles = (
-    <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="grid max-h-[72vh] grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain p-3 sm:grid-cols-3 lg:grid-cols-4">
       {actions.map((action) => (
         <SmartHomeActionTile
           key={action.id}
@@ -204,7 +204,7 @@ export function SmartHomePanel({
         davon nichts und quetschten sechs Kacheln in eine schmale Spalte —
         auto-fit richtet sich nach dem Platz, der tatsaechlich da ist.
       */}
-      <div className="relative z-10 grid min-h-0 flex-1 grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2 p-2.5 short:gap-1.5 short:p-2">
+      <div className="relative z-10 grid min-h-0 flex-1 grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2 overflow-y-auto overscroll-contain p-2.5 short:gap-1.5 short:p-2">
         {actions.map((action) => (
           <SmartHomeActionTile
             key={action.id}
