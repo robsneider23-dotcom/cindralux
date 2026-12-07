@@ -50,6 +50,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     (config?.idle.enabled ?? false) && idleWindowOpen,
     config?.idle.afterSeconds ?? 120,
   );
+  const openTemperature = useCallback((actionId: string) => {
+    wake();
+    window.dispatchEvent(
+      new CustomEvent("cindralux:open-smarthome", { detail: { actionId } }),
+    );
+  }, [wake]);
   const tastatur = useOnScreenKeyboard(config?.appearance.onScreenKeyboard);
   const night = useNightMode(
     config?.appearance.night,
@@ -115,7 +121,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      {idle && !nightTakesOver && <IdleScreen onWake={wake} shift={night.shift} />}
+      {idle && !nightTakesOver && (
+        <IdleScreen
+          onWake={wake}
+          onOpenTemperature={openTemperature}
+          shift={night.shift}
+        />
+      )}
       <NightOverlay night={night} />
       <TimerOverlay />
       <TouchKeyboard aktiv={tastatur} />

@@ -252,8 +252,10 @@ function ClimateActionTile({
 
   return (
     <div
+      data-smart-home-action={action.id}
+      tabIndex={-1}
       className={cx(
-        "touchable relative flex h-full min-h-[132px] flex-col overflow-hidden rounded-[3px] border border-white/[0.07] p-3 shadow-tile short:min-h-[116px] short:p-2.5",
+        "touchable relative flex h-full min-h-[132px] flex-col overflow-hidden rounded-[3px] border border-white/[0.07] p-3 shadow-tile outline-none transition-[box-shadow,border-color] short:min-h-[116px] short:p-2.5 focus:border-accent/70 focus:ring-2 focus:ring-accent/45",
         unavailable && "opacity-40",
       )}
       style={{

@@ -61,9 +61,12 @@ const DARK_VARS: CSSProperties = {
  */
 export function IdleScreen({
   onWake,
+  onOpenTemperature,
   shift,
 }: {
   onWake: () => void;
+  /** Öffnet nach dem Aufwachen direkt die Heizkachel des gewählten Raums. */
+  onOpenTemperature: (actionId: string) => void;
   /** Einbrennschutz-Versatz in Pixeln — siehe useNightMode(). */
   shift?: { x: number; y: number };
 }) {
@@ -124,7 +127,11 @@ export function IdleScreen({
       <div
         className="fixed inset-0 z-[75] overflow-hidden bg-surface-900 animate-fade-in"
         style={DARK_VARS}
-        onPointerDown={onWake}
+        onPointerDown={(event) => {
+          // Raumkacheln bleiben anklickbar; die übrige Fläche weckt nur auf.
+          if ((event.target as HTMLElement).closest('button[data-temperature-room]')) return;
+          onWake();
+        }}
       >
         {hasPhotos && slideshow && (
           <PhotoSlideshow photos={photos} config={slideshow} className="absolute inset-0" />
@@ -204,9 +211,13 @@ export function IdleScreen({
               </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {roomTemperatures.map((room) => (
-                  <div
+                  <button
+                    type="button"
+                    data-temperature-room={room.id}
                     key={room.id}
-                    className="rounded-[6px] border border-white/15 bg-black/55 px-4 py-3 shadow-lg backdrop-blur-md"
+                    onClick={() => onOpenTemperature(room.id)}
+                    aria-label={`${room.label}: Temperatureinstellung öffnen`}
+                    className="touchable rounded-[6px] border border-white/15 bg-black/55 px-4 py-3 text-left shadow-lg backdrop-blur-md transition-colors active:border-accent/70 active:bg-black/75"
                   >
                     <div className="truncate text-[clamp(0.85rem,1.4vw,1.1rem)] font-medium text-zinc-200">
                       {room.label}
@@ -223,7 +234,7 @@ export function IdleScreen({
                         ? `${room.temperature.toFixed(1).replace('.0', '')} °C`
                         : '— °C'}
                     </div>
-                  </div>
+                  </button>
                 ))}
               </div>
             </section>
