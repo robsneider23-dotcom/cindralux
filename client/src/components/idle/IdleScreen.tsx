@@ -127,11 +127,7 @@ export function IdleScreen({
       <div
         className="fixed inset-0 z-[75] overflow-hidden bg-surface-900 animate-fade-in"
         style={DARK_VARS}
-        onPointerDown={(event) => {
-          // Raumkacheln bleiben anklickbar; die übrige Fläche weckt nur auf.
-          if ((event.target as HTMLElement).closest('button[data-temperature-room]')) return;
-          onWake();
-        }}
+        onPointerDown={onWake}
       >
         {hasPhotos && slideshow && (
           <PhotoSlideshow photos={photos} config={slideshow} className="absolute inset-0" />
@@ -215,7 +211,18 @@ export function IdleScreen({
                     type="button"
                     data-temperature-room={room.id}
                     key={room.id}
-                    onClick={() => onOpenTemperature(room.id)}
+                    onPointerDown={(event) => {
+                      // Auf dem echten Touchscreen weckt useIdle bereits beim
+                      // Pointer-Down auf. Deshalb hier vor dem globalen Handler
+                      // direkt öffnen und das Ereignis nicht weiterreichen.
+                      event.preventDefault();
+                      event.stopPropagation();
+                      onOpenTemperature(room.id);
+                    }}
+                    onClick={(event) => {
+                      // Tastatur-/Assistenzklicks haben keinen Pointer-Down.
+                      if (event.detail === 0) onOpenTemperature(room.id);
+                    }}
                     aria-label={`${room.label}: Temperatureinstellung öffnen`}
                     className="touchable rounded-[6px] border border-white/15 bg-black/55 px-4 py-3 text-left shadow-lg backdrop-blur-md transition-colors active:border-accent/70 active:bg-black/75"
                   >
