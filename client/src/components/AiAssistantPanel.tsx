@@ -186,7 +186,11 @@ export function AiAssistantPanel({
         case "smart_home_steuern": {
           const name = String(args.name ?? "").trim();
           const stateOn = !String(args.zustand ?? "an").toLowerCase().startsWith("aus");
-          const actions = config?.smartHomeActions ?? [];
+          // Das Sprachwerkzeug kennt nur An/Aus und Szenen. Klima-Kacheln
+          // brauchen eine konkrete Solltemperatur und bleiben deshalb außen vor.
+          const actions = (config?.smartHomeActions ?? []).filter(
+            (entry) => entry.kind !== "climate",
+          );
           const action = resolveSmartHomeAction(actions, name);
 
           if (!action) {

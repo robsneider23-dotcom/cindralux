@@ -24,7 +24,7 @@ const arrays: Record<string, z.ZodType> = {
     anchorDate: z.iso.date(), enabled: z.boolean(),
   })).max(100),
   smartHomeActions: z.array(z.object({
-    id, label: text, hint: text.optional(), icon: z.enum(['power-off', 'lamp', 'kitchen', 'movie', 'night', 'blinds', 'heating', 'music', 'coffee', 'lock']), kind: z.enum(['toggle', 'scene']), domain: service, service,
+    id, label: text, hint: text.optional(), icon: z.enum(['power-off', 'lamp', 'kitchen', 'movie', 'night', 'blinds', 'heating', 'music', 'coffee', 'lock']), kind: z.enum(['toggle', 'scene', 'climate']), domain: service, service,
     serviceOff: service.optional(), entityId: entity.optional(), serviceData: z.record(z.string(), z.json()).optional(), accent: color.optional(),
   })).max(100),
   sensors: z.array(z.object({

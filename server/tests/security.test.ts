@@ -17,7 +17,7 @@ const { fetchWithTimeout, safeHttpUrl, addressAllowed, describeError, configured
 const { writeJson } = await import('../src/lib/jsonStore.ts');
 const { resolvePhotoPath } = await import('../src/services/photos.ts');
 const { parseCalendarIsolated, parseTrashIsolated } = await import('../src/lib/icsWorker.ts');
-const { callService } = await import('../src/services/homeAssistant.ts');
+const { callService, getStatus: getHomeAssistantStatus } = await import('../src/services/homeAssistant.ts');
 const { createTimer } = await import('../src/services/timers.ts');
 const { buildAuthUrl, consumeOAuthState } = await import('../src/services/google.ts');
 const { urlHint } = await import('../src/lib/redact.ts');
@@ -210,18 +210,53 @@ test('OAuth state: wrong value does not cancel a pending authorization; replay f
   assert.equal(consumeOAuthState(state), false);
 });
 
-test('HA: arbitrary request serviceData cannot change the approved action', async () => {
-  let received: unknown;
+test('HA: request serviceData is ignored except validated climate temperature', async () => {
+  const received: unknown[] = [];
   const upstream = await listen(http.createServer(async (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.method === 'GET' && req.url === '/api/') {
+      res.end('{"message":"ok"}');
+      return;
+    }
+    if (req.method === 'GET' && req.url?.startsWith('/api/states/')) {
+      const entityId = decodeURIComponent(req.url.slice('/api/states/'.length));
+      res.end(JSON.stringify(entityId.startsWith('climate.') ? {
+        entity_id: entityId,
+        state: 'heat',
+        attributes: { current_temperature: 20.25, temperature: 21.5, min_temp: 7, max_temp: 28 },
+      } : { entity_id: entityId, state: 'off', attributes: {} }));
+      return;
+    }
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(Buffer.from(chunk));
-    received = JSON.parse(Buffer.concat(chunks).toString());
-    res.setHeader('Content-Type', 'application/json'); res.end('[]');
+    received.push(JSON.parse(Buffer.concat(chunks).toString()));
+    res.end('[]');
   }));
-  await saveConfig({ homeAssistant: { baseUrl: upstream, token: 'fake-ha-token' }, smartHomeActions: [{ id: 'lamp', label: 'Lampe', icon: 'lamp', kind: 'toggle', domain: 'light', service: 'turn_on', entityId: 'light.safe', serviceData: { brightness: 10 } }] });
+  await saveConfig({ homeAssistant: { baseUrl: upstream, token: 'fake-ha-token' }, smartHomeActions: [
+    { id: 'lamp', label: 'Lampe', icon: 'lamp', kind: 'toggle', domain: 'light', service: 'turn_on', entityId: 'light.safe', serviceData: { brightness: 10 } },
+    { id: 'climate', label: 'Heizung', icon: 'heating', kind: 'climate', domain: 'climate', service: 'set_temperature', entityId: 'climate.safe' },
+  ] });
   const result = await callService({ domain: 'light', service: 'turn_on', entityId: 'light.safe', serviceData: { entity_id: 'light.other', area_id: 'all', brightness: 255 } });
-  assert.equal(result.ok, true);
-  assert.deepEqual(received, { brightness: 10, entity_id: 'light.safe' });
+  assert.equal(result.ok, true, result.message);
+  assert.deepEqual(received[0], { brightness: 10, entity_id: 'light.safe' });
+
+  const climate = await callService({ domain: 'climate', service: 'set_temperature', entityId: 'climate.safe', serviceData: { temperature: 21.5, entity_id: 'climate.other', area_id: 'all', hvac_mode: 'heat' } });
+  assert.equal(climate.ok, true);
+  assert.deepEqual(received[1], { temperature: 21.5, entity_id: 'climate.safe' });
+
+  const status = await getHomeAssistantStatus();
+  const climateState = status.entities.find((entry) => entry.entityId === 'climate.safe');
+  assert.equal(climateState?.state, 'heat');
+  assert.equal(climateState?.currentTemperature, 20.25);
+  assert.equal(climateState?.temperature, 21.5);
+  assert.equal(climateState?.minTemp, 7);
+  assert.equal(climateState?.maxTemp, 28);
+
+  for (const temperature of [4.5, 35.5, 21.25, Number.NaN, '21.5']) {
+    const invalid = await callService({ domain: 'climate', service: 'set_temperature', entityId: 'climate.safe', serviceData: { temperature } });
+    assert.equal(invalid.ok, false);
+  }
+  assert.equal(received.length, 2, 'invalid temperatures must not reach Home Assistant');
   assert.equal((await callService({ domain: 'shell_command', service: 'run' })).ok, false);
 });
 

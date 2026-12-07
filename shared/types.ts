@@ -323,8 +323,8 @@ export interface HomeAssistantAction {
   /** Kurzer Zusatz unter dem Label, z.B. "3 Lampen". */
   hint?: string;
   icon: SmartHomeIcon;
-  /** `toggle` zeigt einen An/Aus-Zustand, `scene` ist ein einmaliger Ausloeser. */
-  kind: 'toggle' | 'scene';
+  /** `climate` zeigt Ist-/Solltemperatur und erlaubt 0,5-°C-Schritte. */
+  kind: 'toggle' | 'scene' | 'climate';
   domain: string;
   service: string;
   /** Gegenstueck fuer den Aus-Zustand einer Toggle-Kachel. */
@@ -343,6 +343,11 @@ export interface HomeAssistantEntityState {
   unit?: string;
   /** HA-Geraeteklasse, z.B. "temperature", "humidity", "door". */
   deviceClass?: string;
+  /** Klimaattribute aus Home Assistant; einzelne Geräte liefern auch `null`. */
+  currentTemperature?: number | null;
+  temperature?: number | null;
+  minTemp?: number | null;
+  maxTemp?: number | null;
 }
 
 /** Eintrag der Entity-Auswahl in den Einstellungen. */

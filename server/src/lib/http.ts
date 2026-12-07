@@ -1,6 +1,6 @@
 import { lookup } from 'node:dns';
 import { isIP, type LookupFunction } from 'node:net';
-import { Agent } from 'undici';
+import { Agent, fetch as undiciFetch } from 'undici';
 import ipaddr from 'ipaddr.js';
 import { redactUrls, redactSecrets } from './redact.ts';
 
@@ -60,7 +60,7 @@ export async function fetchWithTimeout(
   const headers = new Headers(init.headers);
   try {
     for (let redirects = 0; redirects <= 5; redirects++) {
-      const response = await fetch(url, {
+      const response = await undiciFetch(url, {
         ...init, method, body, headers, redirect: 'manual',
         signal: init.signal ? AbortSignal.any([init.signal, controller.signal]) : controller.signal,
         dispatcher: allowPrivate ? configuredAgent : publicAgent,

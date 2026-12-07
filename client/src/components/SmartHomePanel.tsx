@@ -1,6 +1,6 @@
 import { House } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import type { HomeAssistantAction } from "@shared/types";
+import type { HomeAssistantAction, HomeAssistantEntityState } from "@shared/types";
 import { api } from "@/lib/api";
 import { useDashboard } from "@/lib/store";
 import { cx } from "@/lib/utils";
@@ -23,21 +23,25 @@ export function SmartHomePanel({
   // Zustände nach einem Service-Call sofort übernehmen, statt auf das
   // nächste Polling zu warten — sonst wirkt die Kachel träge.
   const [optimistic, setOptimistic] = useState<Record<string, string>>({});
+  const [optimisticTemperatures, setOptimisticTemperatures] = useState<Record<string, number>>({});
 
   const actions = config?.smartHomeActions ?? [];
   const mock = homeAssistant?.mode !== "live";
 
   const states = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<string, HomeAssistantEntityState>();
     for (const entity of homeAssistant?.entities ?? [])
-      map.set(entity.entityId, entity.state);
-    for (const [id, state] of Object.entries(optimistic)) map.set(id, state);
+      map.set(entity.entityId, entity);
+    for (const [id, state] of Object.entries(optimistic))
+      map.set(id, { ...(map.get(id) ?? { entityId: id }), state });
+    for (const [id, temperature] of Object.entries(optimisticTemperatures))
+      map.set(id, { ...(map.get(id) ?? { entityId: id, state: "heat" }), temperature });
     return map;
-  }, [homeAssistant, optimistic]);
+  }, [homeAssistant, optimistic, optimisticTemperatures]);
 
   const stateOf = (action: HomeAssistantAction): TileState => {
     if (!action.entityId || action.entityId === "all") return "off";
-    const value = states.get(action.entityId);
+    const value = states.get(action.entityId)?.state;
     if (value === "unavailable") return "unavailable";
     if (value === "on" || value === "heat" || value === "playing") return "on";
     if (value === undefined) return "unknown";
@@ -91,6 +95,39 @@ export function SmartHomePanel({
     [actions, states, reloadHomeAssistant],
   );
 
+  const setTemperature = useCallback(
+    async (action: HomeAssistantAction, temperature: number) => {
+      if (!action.entityId) return;
+      try {
+        const result = await api.callService({
+          domain: action.domain,
+          service: action.service,
+          entityId: action.entityId,
+          serviceData: { temperature },
+        });
+        if (!result.ok) throw new Error(result.message);
+        setOptimisticTemperatures((prev) => ({
+          ...prev,
+          [action.entityId!]: result.entity?.temperature ?? temperature,
+        }));
+        window.setTimeout(() => {
+          setOptimisticTemperatures((prev) => {
+            const next = { ...prev };
+            delete next[action.entityId!];
+            return next;
+          });
+        }, 5000);
+        setFeedback(result.message);
+        void reloadHomeAssistant();
+      } catch (error) {
+        setFeedback(error instanceof Error ? error.message : String(error));
+      } finally {
+        window.setTimeout(() => setFeedback(null), 3200);
+      }
+    },
+    [reloadHomeAssistant],
+  );
+
   const tiles = (
     <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 lg:grid-cols-4">
       {actions.map((action) => (
@@ -100,6 +137,8 @@ export function SmartHomePanel({
           state={stateOf(action)}
           mock={mock}
           onTrigger={trigger}
+          entity={action.entityId ? states.get(action.entityId) : undefined}
+          onSetTemperature={setTemperature}
         />
       ))}
     </div>
@@ -173,6 +212,8 @@ export function SmartHomePanel({
             state={stateOf(action)}
             mock={mock}
             onTrigger={trigger}
+            entity={action.entityId ? states.get(action.entityId) : undefined}
+            onSetTemperature={setTemperature}
           />
         ))}
       </div>
