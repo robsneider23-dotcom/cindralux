@@ -216,7 +216,7 @@ export function IdleScreen({
           )}
 
           {/* Zwischen Uhr und Temperaturen: Schlagzeilen. */}
-          <IdleNewsTicker />
+          {idle?.news?.enabled !== false && <IdleNewsTicker />}
 
           {/* Mittig: Raumtemperaturen groß genug für den Blick aus der Entfernung. */}
           {roomTemperatures.length > 0 && (

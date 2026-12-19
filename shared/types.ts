@@ -1171,8 +1171,14 @@ export interface IdleConfig {
   showWeather: boolean;
   showAgenda: boolean;
   showWorldClocks: boolean;
+  news: IdleNewsConfig;
   slideshow: SlideshowConfig;
 }
+
+/** Themen der News-Laufleiste — je Thema ein Schalter. */
+export type NewsTopic = 'general' | 'ai' | 'tech' | 'auto' | 'gastro';
+
+export type IdleNewsConfig = { enabled: boolean } & Record<NewsTopic, boolean>;
 
 /** Ein Bild, das die Diashow zeigen kann. */
 export interface PhotoItem {
@@ -1240,6 +1246,9 @@ export interface NewsItem {
   id: string;
   /** Redaktion, z.B. „WELT". */
   source: string;
+  topic: NewsTopic;
+  /** Adresse des Artikels (nur http/https) — für den QR-Code im Popup. */
+  link?: string;
   /** Rubrik bzw. Dachzeile, z.B. „Politik". */
   topline?: string;
   title: string;

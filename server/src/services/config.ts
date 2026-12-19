@@ -323,12 +323,13 @@ export const DEFAULT_CONFIG: AppConfig = {
     showWeather: true,
     showAgenda: true,
     showWorldClocks: false,
+    news: { enabled: true, general: true, ai: true, tech: true, auto: true, gastro: true },
     slideshow: {
       enabled: true,
       intervalSeconds: 20,
       transition: 'ken-burns',
       randomTransition: false,
-      source: 'local',
+      source: 'both',
       order: 'mix',
     },
   },
@@ -461,6 +462,7 @@ function merge(base: AppConfig, patch: Partial<AppConfig> | null): AppConfig {
     idle: {
       ...base.idle,
       ...patch.idle,
+      news: { ...base.idle.news, ...patch.idle?.news },
       slideshow: { ...base.idle.slideshow, ...patch.idle?.slideshow },
     },
     photos: { ...base.photos, ...patch.photos },

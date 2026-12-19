@@ -1,5 +1,6 @@
 import { Newspaper, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import qrcode from 'qrcode-generator';
+import { useEffect, useMemo, useState } from 'react';
 import type { NewsItem, NewsResponse } from '@shared/types';
 import { api } from '@/lib/api';
 import { formatTime } from '@/lib/format';
@@ -144,11 +145,47 @@ function NewsPopup({ item, onClose }: { item: NewsItem; onClose: () => void }) {
           )}
         </div>
 
-        <div className="border-t border-white/10 px-5 py-3 text-2xs uppercase tracking-label text-zinc-500">
-          Quelle: {item.source}
-          {item.date && ` · ${formatTime(item.date)} Uhr`} · Anrisstext aus dem RSS-Feed
+        <div className="flex items-center gap-4 border-t border-white/10 px-5 py-3 text-2xs uppercase tracking-label text-zinc-500">
+          {item.link && <QrCode text={item.link} />}
+          <div>
+            {item.link && <div className="mb-1 text-sm normal-case tracking-normal text-zinc-300">Ganzen Artikel am Handy lesen: Code scannen.</div>}
+            Quelle: {item.source}
+            {item.date && ` · ${formatTime(item.date)} Uhr`} · Anrisstext aus dem RSS-Feed
+          </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** QR-Code als SVG — weiß hinterlegt, sonst lesen ihn Handykameras auf dunklem Grund schlecht. */
+function QrCode({ text }: { text: string }) {
+  const qr = useMemo(() => {
+    try {
+      const code = qrcode(0, 'M');
+      code.addData(text);
+      code.make();
+      const size = code.getModuleCount();
+      let path = '';
+      for (let row = 0; row < size; row++) {
+        for (let col = 0; col < size; col++) {
+          if (code.isDark(row, col)) path += `M${col} ${row}h1v1h-1z`;
+        }
+      }
+      return { size, path };
+    } catch {
+      return null; // Adresse zu lang für einen QR-Code — dann eben ohne.
+    }
+  }, [text]);
+  if (!qr) return null;
+  return (
+    <svg
+      viewBox={`-2 -2 ${qr.size + 4} ${qr.size + 4}`}
+      className="h-28 w-28 shrink-0 rounded-[4px] bg-white"
+      role="img"
+      aria-label="QR-Code zum Artikel"
+    >
+      <path d={qr.path} fill="#000" />
+    </svg>
   );
 }

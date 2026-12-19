@@ -210,8 +210,9 @@ export async function setPhotoFocus(name: string, focus?: { x: number; y: number
 
 /** Nur die Bilder, die die Diashow tatsächlich zeigen soll. */
 export async function activePhotos(): Promise<PhotoItem[]> {
-  const library = await listPhotos();
-  return library.photos.filter((photo) => photo.selected);
+  const [library, config] = await Promise.all([listPhotos(), loadConfig()]);
+  const source = config.idle.slideshow.source;
+  return library.photos.filter((photo) => photo.selected && (source === 'both' || photo.origin === source));
 }
 
 /* -------------------------------------------------------------------------- */

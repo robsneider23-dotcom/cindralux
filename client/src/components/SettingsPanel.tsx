@@ -35,6 +35,8 @@ import type {
   InputDevices,
   ColorScheme,
   SlideshowOrder,
+  NewsTopic,
+  PhotoSource,
 } from "@shared/types";
 import { api } from "@/lib/api";
 import { WalkHint } from "./TransitPanel";
@@ -2466,6 +2468,14 @@ function AppearanceSettings({ draft, update }: PaneProps) {
 /* Ruhemodus und Diashow                                                       */
 /* -------------------------------------------------------------------------- */
 
+const NEWS_TOPICS: { id: NewsTopic; label: string; hint: string }[] = [
+  { id: "general", label: "Nachrichten", hint: "WELT, n-tv, SZ" },
+  { id: "ai", label: "KI", hint: "The Decoder" },
+  { id: "tech", label: "Tech", hint: "heise" },
+  { id: "auto", label: "Auto", hint: "n-tv Auto" },
+  { id: "gastro", label: "Gastro", hint: "AHGZ, Gastgewerbe-Magazin" },
+];
+
 function IdleSettings({ draft, update }: PaneProps) {
   const idle = draft.idle;
   const show = draft.idle.slideshow;
@@ -2570,6 +2580,30 @@ function IdleSettings({ draft, update }: PaneProps) {
       </Section>
 
       <Section
+        title="News-Laufleiste"
+        description="Schlagzeilen zwischen Uhr und Raumtemperaturen. Antippen öffnet den Anrisstext mit QR-Code zum Artikel."
+      >
+        <div className="mb-4">
+          <Toggle
+            label="Laufleiste zeigen"
+            checked={idle.news.enabled}
+            onChange={(enabled) => setIdle({ news: { ...idle.news, enabled } })}
+          />
+        </div>
+        <div className="grid gap-2.5 lg:grid-cols-3">
+          {NEWS_TOPICS.map((topic) => (
+            <Toggle
+              key={topic.id}
+              label={topic.label}
+              hint={topic.hint}
+              checked={idle.news[topic.id]}
+              onChange={(an) => setIdle({ news: { ...idle.news, [topic.id]: an } })}
+            />
+          ))}
+        </div>
+      </Section>
+
+      <Section
         title="Diashow"
         description="Läuft im Ruhemodus hinter Uhr und Wetter."
       >
@@ -2620,6 +2654,18 @@ function IdleSettings({ draft, update }: PaneProps) {
                 { value: "mix", label: "Mix" },
                 { value: "date", label: "Datum" },
                 { value: "person", label: "Person" },
+              ]}
+            />
+          </Field>
+
+          <Field label="Bildquelle" hint="Gilt zusätzlich zur Auswahl unten.">
+            <SegmentedControl<PhotoSource>
+              value={show.source}
+              onChange={(source) => setShow({ source })}
+              options={[
+                { value: "both", label: "Alle" },
+                { value: "local", label: "Eigene" },
+                { value: "google", label: "Google" },
               ]}
             />
           </Field>
