@@ -1,5 +1,5 @@
 import { Activity, House, ListChecks, Sparkles, Timer } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useDashboard } from '@/lib/store';
 import { cx } from '@/lib/utils';
 import { SensorPanel } from './SensorPanel';
@@ -44,37 +44,6 @@ export function LauncherBar({ className }: { className?: string }) {
     [layout?.custom, layout?.preset],
   );
 
-  useEffect(() => {
-    const onOpenSmartHome = (event: Event) => {
-      const actionId = (event as CustomEvent<{ actionId?: string }>).detail?.actionId;
-      if (!actionId) return;
-
-      // Auch wenn Smart Home bereits als schmale Rasterspalte sichtbar ist,
-      // öffnet der Ruhebildschirm die große Bedienansicht mit sicheren Touchzielen.
-      setOpen('smarthome');
-
-      // Das Fenster wird erst nach dem State-Update gezeichnet. Bei einer
-      // Rasterkachel und dem Fenster gibt es kurz zwei Treffer; der letzte
-      // liegt im später gerenderten Overlay.
-      const reveal = () => {
-        const targets = Array.from(
-          document.querySelectorAll<HTMLElement>('[data-smart-home-action]'),
-        ).filter((element) => element.dataset.smartHomeAction === actionId);
-        const target = targets.at(-1);
-        if (!target) return false;
-        target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-        target.focus({ preventScroll: true });
-        return true;
-      };
-
-      window.setTimeout(() => {
-        if (!reveal()) window.setTimeout(reveal, 160);
-      }, 60);
-    };
-
-    window.addEventListener('cindralux:open-smarthome', onOpenSmartHome);
-    return () => window.removeEventListener('cindralux:open-smarthome', onOpenSmartHome);
-  }, []);
 
   return (
     <>

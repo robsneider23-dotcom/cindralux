@@ -50,6 +50,7 @@ import {
   redirectUri,
 } from '../services/google.ts';
 import { getWeather, invalidateWeatherCache } from '../services/weather.ts';
+import { getNews } from '../services/news.ts';
 import { getTransit, planToEvent, searchStops } from '../services/transit.ts';
 import {
   callService,
@@ -450,6 +451,13 @@ api.get(
   '/weather',
   route(async (req, res) => {
     res.json(await getWeather(req.query.force === '1'));
+  }),
+);
+
+api.get(
+  '/news',
+  route(async (_req, res) => {
+    res.json(await getNews());
   }),
 );
 

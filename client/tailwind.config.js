@@ -101,6 +101,8 @@ export default {
           from: { transform: 'translateY(100%)' },
           to: { transform: 'none' },
         },
+        // Laufleiste: Inhalt liegt doppelt hintereinander, -50 % ist nahtlos.
+        'ticker': { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } },
         'spin-slow': { from: { transform: 'rotate(0deg)' }, to: { transform: 'rotate(360deg)' } },
       },
       animation: {
@@ -111,6 +113,7 @@ export default {
         'fade-in': 'fade-in 260ms ease-out both',
         'slide-up': 'slide-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both',
         'spin-slow': 'spin-slow 26s linear infinite',
+        'ticker': 'ticker var(--ticker-duration, 120s) linear infinite',
       },
     },
   },

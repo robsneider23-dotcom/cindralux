@@ -1228,3 +1228,31 @@ export interface GooglePickerStatus {
   ready: boolean;
   pollIntervalMs: number;
 }
+
+/** Ein Absatz einer Meldung — reiner Text, nie HTML. */
+export interface NewsBlock {
+  kind: 'headline' | 'text';
+  text: string;
+}
+
+/** Eine Meldung für die Laufleiste im Ruhebildschirm. */
+export interface NewsItem {
+  id: string;
+  /** Redaktion, z.B. „WELT". */
+  source: string;
+  /** Rubrik bzw. Dachzeile, z.B. „Politik". */
+  topline?: string;
+  title: string;
+  /** ISO-Zeitstempel der Meldung. */
+  date?: string;
+  blocks: NewsBlock[];
+}
+
+export interface NewsResponse {
+  items: NewsItem[];
+  /** Alle Quellen, kommagetrennt. */
+  source: string;
+  /** Wann die Liste zuletzt erfolgreich geholt wurde. */
+  fetchedAt?: string;
+  message?: string;
+}
