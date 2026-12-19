@@ -194,16 +194,48 @@ export const DEFAULT_CONFIG: AppConfig = {
       accent: '#22d3ee',
     },
     {
-      id: 'heizung',
-      label: 'Heizung',
-      hint: '21 °C Komfort',
+      id: 'heizung-wohnzimmer',
+      label: 'Wohnzimmer',
+      hint: 'Heizung',
       icon: 'heating',
-      kind: 'toggle',
+      kind: 'climate',
       domain: 'climate',
-      service: 'turn_on',
-      serviceOff: 'turn_off',
+      service: 'set_temperature',
       entityId: 'climate.wohnzimmer',
       accent: '#f97316',
+    },
+    {
+      id: 'heizung-kueche',
+      label: 'Küche',
+      hint: 'Heizung',
+      icon: 'heating',
+      kind: 'climate',
+      domain: 'climate',
+      service: 'set_temperature',
+      entityId: 'climate.kuche',
+      accent: '#fb923c',
+    },
+    {
+      id: 'heizung-badezimmer',
+      label: 'Badezimmer',
+      hint: 'Heizung',
+      icon: 'heating',
+      kind: 'climate',
+      domain: 'climate',
+      service: 'set_temperature',
+      entityId: 'climate.badezimmer',
+      accent: '#f59e0b',
+    },
+    {
+      id: 'heizung-mencave',
+      label: 'Mencave',
+      hint: 'Heizung',
+      icon: 'heating',
+      kind: 'climate',
+      domain: 'climate',
+      service: 'set_temperature',
+      entityId: 'climate.mencave',
+      accent: '#ef4444',
     },
   ],
   sensors: [
@@ -291,12 +323,13 @@ export const DEFAULT_CONFIG: AppConfig = {
     showWeather: true,
     showAgenda: true,
     showWorldClocks: false,
+    news: { enabled: true, general: true, ai: true, tech: true, auto: true, gastro: true },
     slideshow: {
       enabled: true,
       intervalSeconds: 20,
       transition: 'ken-burns',
       randomTransition: false,
-      source: 'local',
+      source: 'both',
       order: 'mix',
     },
   },
@@ -344,6 +377,13 @@ export const DEFAULT_CONFIG: AppConfig = {
     uiScale: 1,
   },
   calendarRefreshMinutes: 15,
+  extras: {
+    birthdayBanner: true,
+    frostWarning: true,
+    trashEvening: true,
+    daytimeSkins: { enabled: false, morning: 'greenhouse', day: 'default', afternoon: 'default', evening: 'dusk-garden' },
+    weatherAccent: false,
+  },
 };
 
 let cached: AppConfig | null = null;
@@ -422,6 +462,7 @@ function merge(base: AppConfig, patch: Partial<AppConfig> | null): AppConfig {
     idle: {
       ...base.idle,
       ...patch.idle,
+      news: { ...base.idle.news, ...patch.idle?.news },
       slideshow: { ...base.idle.slideshow, ...patch.idle?.slideshow },
     },
     photos: { ...base.photos, ...patch.photos },
@@ -442,6 +483,11 @@ function merge(base: AppConfig, patch: Partial<AppConfig> | null): AppConfig {
       },
     },
     calendarRefreshMinutes: patch.calendarRefreshMinutes ?? base.calendarRefreshMinutes,
+    extras: {
+      ...base.extras,
+      ...patch.extras,
+      daytimeSkins: { ...base.extras.daytimeSkins, ...patch.extras?.daytimeSkins },
+    },
   };
 }
 

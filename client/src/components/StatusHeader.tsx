@@ -57,7 +57,9 @@ export function StatusHeader({
           alt=""
           className="h-11 w-11 shrink-0 short:h-9 short:w-9"
         />
-        <div className="hidden min-w-0 leading-none sm:block">
+        {/* Schriftzug nur auf breiten Schirmen — neben Uhr, Wetter und Weltuhren
+            braucht der Einstellungen-Knopf den Platz. */}
+        <div className="hidden min-w-0 leading-none min-[2200px]:block">
           <div className="text-[clamp(0.95rem,1.4vw,1.2rem)] font-semibold tracking-[0.16em] text-zinc-100">
             CINDRALUX
           </div>
@@ -69,7 +71,7 @@ export function StatusHeader({
 
       <ClockPanel
         showSeconds={config?.appearance.showSeconds ?? true}
-        className="shrink-0"
+        className="header-clock shrink-0"
       />
 
       {/* Wetter-Kurzinfo — waechst mit der Breite mit */}

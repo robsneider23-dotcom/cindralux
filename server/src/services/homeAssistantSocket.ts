@@ -24,6 +24,20 @@ export interface CachedHaState {
   friendlyName?: string;
   unit?: string;
   deviceClass?: string;
+  currentTemperature?: number | null;
+  temperature?: number | null;
+  minTemp?: number | null;
+  maxTemp?: number | null;
+}
+
+interface HaAttributes {
+  friendly_name?: string;
+  unit_of_measurement?: string;
+  device_class?: string;
+  current_temperature?: number | null;
+  temperature?: number | null;
+  min_temp?: number | null;
+  max_temp?: number | null;
 }
 
 interface HaEventMessage {
@@ -35,14 +49,14 @@ interface HaEventMessage {
       entity_id?: string;
       new_state?: {
         state?: string;
-        attributes?: { friendly_name?: string; unit_of_measurement?: string; device_class?: string };
+        attributes?: HaAttributes;
       } | null;
     };
   };
   result?: Array<{
     entity_id?: string;
     state?: string;
-    attributes?: { friendly_name?: string; unit_of_measurement?: string; device_class?: string };
+    attributes?: HaAttributes;
   }>;
 }
 
@@ -68,7 +82,7 @@ function toWebSocketUrl(baseUrl: string): string {
 
 interface RawHaState {
   state?: string;
-  attributes?: { friendly_name?: string; unit_of_measurement?: string; device_class?: string };
+  attributes?: HaAttributes;
 }
 
 function applyState(entityId: string, state: RawHaState | null | undefined): void {
@@ -82,6 +96,10 @@ function applyState(entityId: string, state: RawHaState | null | undefined): voi
     friendlyName: state.attributes?.friendly_name,
     unit: state.attributes?.unit_of_measurement,
     deviceClass: state.attributes?.device_class,
+    currentTemperature: state.attributes?.current_temperature,
+    temperature: state.attributes?.temperature,
+    minTemp: state.attributes?.min_temp,
+    maxTemp: state.attributes?.max_temp,
   });
 }
 

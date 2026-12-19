@@ -82,6 +82,7 @@ export function Panel({
     return (
       <section
         className={cx("panel panel-collapsed flex shrink-0 flex-col", className, "!flex-none")}
+        data-window={backdrop}
       >
         <header className="panel-head relative z-10 !border-b-0 !py-3">
           <div className="flex shrink-0 items-center gap-2.5">
@@ -106,6 +107,7 @@ export function Panel({
           "cursor-pointer transition-transform duration-200 ease-calm active:scale-[0.99]",
         className,
       )}
+      data-window={backdrop}
       {...(onActivate
         ? {
             role: "button",

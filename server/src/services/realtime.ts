@@ -95,7 +95,7 @@ async function buildSmartHomeTools(): Promise<RealtimeTool[]> {
   try {
     const config = await loadConfig();
     const actions = (config.smartHomeActions ?? []).filter(
-      (action) => Boolean(action.entityId && action.service),
+      (action) => action.kind !== 'climate' && Boolean(action.entityId && action.service),
     );
     if (actions.length === 0) return [];
 

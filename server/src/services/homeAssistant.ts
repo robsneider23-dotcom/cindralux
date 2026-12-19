@@ -26,9 +26,37 @@ import { getAllCachedStates, getCachedState, isSocketReady } from './homeAssista
 
 /** Simulierte Entity-Zustaende fuer den Mock-Modus. */
 const mockStates = new Map<string, string>();
+const mockClimateTemperatures = new Map<string, number>();
 
 function mockStateOf(entityId: string): string {
   return mockStates.get(entityId) ?? 'off';
+}
+
+function mockClimateState(entityId: string, label?: string): HomeAssistantEntityState {
+  const temperature = mockClimateTemperatures.get(entityId) ?? 21;
+  return {
+    entityId,
+    state: 'heat',
+    friendlyName: label,
+    currentTemperature: 20.5,
+    temperature,
+    minTemp: 5,
+    maxTemp: 30,
+  };
+}
+
+function mapEntityState(entityId: string, state: HaStateResponse): HomeAssistantEntityState {
+  return {
+    entityId,
+    state: state.state ?? 'unknown',
+    friendlyName: state.attributes?.friendly_name,
+    unit: state.attributes?.unit_of_measurement,
+    deviceClass: state.attributes?.device_class,
+    currentTemperature: state.attributes?.current_temperature,
+    temperature: state.attributes?.temperature,
+    minTemp: state.attributes?.min_temp,
+    maxTemp: state.attributes?.max_temp,
+  };
 }
 
 /**
@@ -128,20 +156,13 @@ async function fetchTileStates(): Promise<HomeAssistantEntityState[]> {
   const states = await Promise.all(
     ids.map(async (entityId): Promise<HomeAssistantEntityState> => {
       const cached = isSocketReady() ? getCachedState(entityId) : undefined;
-      if (cached) return { entityId, state: cached.state, friendlyName: cached.friendlyName };
+      if (cached) return { ...cached };
 
       try {
         const response = await haFetch(`/api/states/${encodeURIComponent(entityId)}`);
         if (!response.ok) return { entityId, state: 'unavailable' };
-        const data = (await response.json()) as {
-          state?: string;
-          attributes?: { friendly_name?: string };
-        };
-        return {
-          entityId,
-          state: data.state ?? 'unknown',
-          friendlyName: data.attributes?.friendly_name,
-        };
+        const data = (await response.json()) as HaStateResponse;
+        return mapEntityState(entityId, data);
       } catch {
         return { entityId, state: 'unavailable' };
       }
@@ -164,11 +185,13 @@ export async function getStatus(): Promise<HomeAssistantStatus> {
       message: 'Nicht konfiguriert — Kacheln laufen im Simulationsmodus',
       entities: config.smartHomeActions
         .filter((action) => action.entityId && action.entityId !== 'all')
-        .map((action) => ({
-          entityId: action.entityId as string,
-          state: mockStateOf(action.entityId as string),
-          friendlyName: action.label,
-        })),
+        .map((action) => action.kind === 'climate'
+          ? mockClimateState(action.entityId as string, action.label)
+          : {
+              entityId: action.entityId as string,
+              state: mockStateOf(action.entityId as string),
+              friendlyName: action.label,
+            }),
       checkedAt,
     };
   }
@@ -256,9 +279,37 @@ export async function callService(
     };
   }
 
+  let dynamicTemperature: number | undefined;
+  if (action.kind === 'climate' && domain === 'climate' && service === 'set_temperature') {
+    const requested = request.serviceData?.temperature;
+    if (
+      typeof requested !== 'number' ||
+      !Number.isFinite(requested) ||
+      requested < 5 ||
+      requested > 35 ||
+      Math.round(requested * 2) !== requested * 2
+    ) {
+      return {
+        ok: false,
+        mode: 'mock',
+        message: 'temperature muss zwischen 5 und 35 °C liegen und in 0,5-°C-Schritten angegeben werden.',
+      };
+    }
+    dynamicTemperature = requested;
+  }
+
   if (!(await isConfigured())) {
     // Simulation: Zustand lokal umschalten, damit die UI reagiert.
     if (entityId && entityId !== 'all') {
+      if (dynamicTemperature !== undefined) {
+        mockClimateTemperatures.set(entityId, dynamicTemperature);
+        return {
+          ok: true,
+          mode: 'mock',
+          message: `Simuliert: ${entityId} → ${dynamicTemperature.toFixed(1)} °C`,
+          entity: mockClimateState(entityId, action.label),
+        };
+      }
       const next = service.includes('off') ? 'off' : service === 'toggle'
         ? mockStateOf(entityId) === 'on' ? 'off' : 'on'
         : 'on';
@@ -281,6 +332,9 @@ export async function callService(
   try {
     // Parameter stammen wie Ziel und Service aus der freigegebenen Aktion.
     const payload: Record<string, unknown> = { ...action.serviceData };
+    // Nur konfigurierte Klima-Kacheln dürfen genau einen dynamischen Wert
+    // ergänzen. Alle übrigen Felder aus dem Request bleiben weiterhin außen vor.
+    if (dynamicTemperature !== undefined) payload.temperature = dynamicTemperature;
     // `all` ist kein HA-Entity-Ziel — ohne entity_id wirkt der Call auf die
     // gesamte Domain, was „Alles aus" genau machen soll.
     if (entityId && entityId !== 'all') payload.entity_id = entityId;
@@ -296,7 +350,7 @@ export async function callService(
     const changed = (await response.json()) as Array<{
       entity_id?: string;
       state?: string;
-      attributes?: { friendly_name?: string };
+      attributes?: HaStateResponse['attributes'];
     }>;
 
     const match = Array.isArray(changed)
@@ -308,11 +362,7 @@ export async function callService(
       mode: 'live',
       message: `${domain}.${service} ausgeführt`,
       entity: match?.entity_id
-        ? {
-            entityId: match.entity_id,
-            state: match.state ?? 'unknown',
-            friendlyName: match.attributes?.friendly_name,
-          }
+        ? mapEntityState(match.entity_id, match)
         : undefined,
     };
   } catch (error) {
@@ -350,6 +400,10 @@ interface HaStateResponse {
     friendly_name?: string;
     unit_of_measurement?: string;
     device_class?: string;
+    current_temperature?: number | null;
+    temperature?: number | null;
+    min_temp?: number | null;
+    max_temp?: number | null;
   };
 }
 

@@ -278,6 +278,51 @@ function emptyResponse(partial: Partial<TransitResponse>): TransitResponse {
   };
 }
 
+/**
+ * Verbindung von der eigenen Haltestelle zu einem Terminort, Ankunft vor
+ * Terminbeginn. Der Ort ist Freitext aus dem Kalender ("Volkspark",
+ * "Musterstraße 1, Musterstadt"); die Ortssuche wird auf die Wetter-Koordinaten
+ * gewichtet, damit "Stadion" nicht in einer anderen Stadt landet.
+ */
+const eventCache = new Map<string, { at: number; data: TransitJourney | null }>();
+
+export async function planToEvent(location: string, start: string): Promise<TransitJourney | null> {
+  const config = await loadConfig();
+  const text = location.trim().slice(0, 200);
+  const startDate = new Date(start);
+  if (!config.transit.enabled || !config.transit.stopId || text.length < 3 || Number.isNaN(startDate.getTime())) {
+    return null;
+  }
+
+  const key = `${config.transit.stopId}|${text}|${startDate.toISOString()}`;
+  const cached = eventCache.get(key);
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.data;
+
+  const { latitude, longitude } = config.weather;
+  const places = await getJson('/geocode', { text, place: `${latitude},${longitude}` });
+  const first = (Array.isArray(places) ? (places as Record<string, unknown>[]) : []).find(
+    (entry) => typeof entry.lat === 'number' && typeof entry.lon === 'number',
+  );
+  if (!first) {
+    eventCache.set(key, { at: Date.now(), data: null });
+    return null;
+  }
+
+  const raw = await getJson('/plan', {
+    fromPlace: config.transit.stopId,
+    toPlace: `${first.lat},${first.lon}`,
+    time: startDate.toISOString(),
+    arriveBy: 'true',
+    numItineraries: '3',
+  });
+  const journeys = readJourneys(raw, Math.max(0, config.transit.walkMinutes), Date.now())
+    .filter((journey) => new Date(journey.arrival) <= startDate && journey.inMinutes >= 0);
+  // Die spaeteste Verbindung, die noch rechtzeitig ankommt.
+  const best = journeys[journeys.length - 1] ?? null;
+  eventCache.set(key, { at: Date.now(), data: best });
+  return best;
+}
+
 export async function getTransit(): Promise<TransitResponse> {
   const config = (await loadConfig()).transit;
 

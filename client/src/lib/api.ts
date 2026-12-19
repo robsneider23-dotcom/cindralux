@@ -32,9 +32,11 @@ import type {
   PublicAppConfig,
   RealtimeSessionResponse,
   TrashResponse,
+  TransitJourney,
   TransitResponse,
   TransitStopSuggestion,
   WeatherSummary,
+  NewsResponse,
   InputDevices,
 } from '@shared/types';
 
@@ -116,9 +118,14 @@ export const api = {
     (await request<{ results: GeoResult[] }>(`/geo/search?q=${encodeURIComponent(query)}`)).results,
   reverseGeocode: async (lat: number, lon: number) =>
     (await request<{ result: GeoResult | null }>(`/geo/reverse?lat=${lat}&lon=${lon}`)).result,
+  news: () => request<NewsResponse>('/news'),
   weather: (force = false) => request<WeatherSummary>(`/weather${force ? '?force=1' : ''}`),
 
   transit: () => request<TransitResponse>('/transit'),
+  transitToEvent: (location: string, start: string) =>
+    request<{ journey: TransitJourney | null }>(
+      `/transit/to-event?location=${encodeURIComponent(location)}&start=${encodeURIComponent(start)}`,
+    ),
   transitStops: (query: string) =>
     request<TransitStopSuggestion[]>(`/transit/stops?query=${encodeURIComponent(query)}`),
 

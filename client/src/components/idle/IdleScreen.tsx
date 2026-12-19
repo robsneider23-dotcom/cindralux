@@ -1,4 +1,4 @@
-import { AlertTriangle, Clock3 } from 'lucide-react';
+import { AlertTriangle, Clock3, Thermometer } from 'lucide-react';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { PhotoItem } from '@shared/types';
 import { api } from '@/lib/api';
@@ -16,6 +16,8 @@ import {
 import { cx, withAlpha } from '@/lib/utils';
 import { WeatherGlyph } from '../WeatherGlyph';
 import { PhotoSlideshow } from './PhotoSlideshow';
+import { IdleClimatePopup } from './IdleClimatePopup';
+import { IdleNewsTicker } from './IdleNewsTicker';
 import { Portal } from '../Portal';
 
 /**
@@ -45,10 +47,15 @@ const DARK_VARS: CSSProperties = {
   ['--surface-800' as string]: '8 8 8',
   ['--ink-50' as string]: '250 250 250',
   ['--ink-100' as string]: '244 244 245',
+  // Alle Stufen setzen: Tageszeit-Skins überschreiben jede einzelne, sonst wird z.B. zinc-200 dunkel.
+  ['--ink-200' as string]: '228 228 231',
   ['--ink-300' as string]: '212 212 216',
   ['--ink-400' as string]: '161 161 170',
   ['--ink-500' as string]: '113 113 122',
   ['--ink-600' as string]: '82 82 91',
+  ['--ink-700' as string]: '63 63 70',
+  ['--ink-800' as string]: '39 39 42',
+  ['--ink-900' as string]: '24 24 27',
   ['--accent' as string]: '255 90 31',
 };
 
@@ -67,10 +74,12 @@ export function IdleScreen({
   /** Einbrennschutz-Versatz in Pixeln — siehe useNightMode(). */
   shift?: { x: number; y: number };
 }) {
-  const { config, weather, calendar, trash } = useDashboard();
+  const { config, weather, calendar, trash, homeAssistant } = useDashboard();
   const showSeconds = config?.appearance.showSeconds ?? true;
   const now = useClock(showSeconds);
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  /** Raum, dessen Sollwert-Popup gerade offen ist. */
+  const [climateId, setClimateId] = useState<string | null>(null);
 
   const idle = config?.idle;
   const slideshow = idle?.slideshow;
@@ -98,12 +107,44 @@ export function IdleScreen({
   const urgentTrash = trash?.next?.isToday || trash?.next?.isTomorrow ? trash.next : null;
   const hasPhotos = photos.length > 0 && slideshow?.enabled;
 
+  /** Konfigurierte Heizräume in derselben Reihenfolge wie im Smart-Home-Panel. */
+  const roomTemperatures = useMemo(() => {
+    const entities = new Map(
+      (homeAssistant?.entities ?? []).map((entity) => [entity.entityId, entity]),
+    );
+
+    return (config?.smartHomeActions ?? [])
+      .filter((action) => action.kind === 'climate' && action.entityId)
+      .map((action) => {
+        const entity = entities.get(action.entityId!);
+        const finite = (value: unknown) =>
+          typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+        return {
+          id: action.id,
+          label: action.label,
+          temperature: finite(entity?.currentTemperature),
+          // Manche Thermostate (z.B. Küche) melden keine Ist-Temperatur —
+          // dann wenigstens den Sollwert zeigen statt eines Strichs.
+          target: finite(entity?.temperature),
+          available: entity?.state !== 'unavailable',
+        };
+      });
+  }, [config?.smartHomeActions, homeAssistant?.entities]);
+
+  const climateAction = climateId
+    ? config?.smartHomeActions.find((action) => action.id === climateId)
+    : undefined;
+
   return (
     <Portal>
       <div
         className="fixed inset-0 z-[75] overflow-hidden bg-surface-900 animate-fade-in"
         style={DARK_VARS}
-        onPointerDown={onWake}
+        onPointerDown={(event) => {
+          // Temperaturkacheln und Sollwert-Popup bedienen sich im Ruhemodus.
+          if ((event.target as Element).closest?.('[data-keep-idle]')) return;
+          onWake();
+        }}
       >
         {hasPhotos && slideshow && (
           <PhotoSlideshow photos={photos} config={slideshow} className="absolute inset-0" />
@@ -174,6 +215,57 @@ export function IdleScreen({
             </div>
           )}
 
+          {/* Zwischen Uhr und Temperaturen: Schlagzeilen. */}
+          {idle?.news?.enabled !== false && <IdleNewsTicker />}
+
+          {/* Mittig: Raumtemperaturen groß genug für den Blick aus der Entfernung. */}
+          {roomTemperatures.length > 0 && (
+            <section aria-label="Aktuelle Raumtemperaturen" className="w-full max-w-5xl self-center">
+              <div className="mb-2 flex items-center gap-2 text-[clamp(0.7rem,1.1vw,0.9rem)] uppercase tracking-label text-zinc-300">
+                <Thermometer size={17} strokeWidth={1.7} className="text-accent" />
+                Raumtemperaturen
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {roomTemperatures.map((room) => (
+                  <button
+                    type="button"
+                    data-temperature-room={room.id}
+                    data-keep-idle
+                    key={room.id}
+                    onClick={() => setClimateId(room.id)}
+                    aria-label={`${room.label}: Temperatur einstellen`}
+                    className="touchable rounded-[6px] border border-white/15 bg-black/55 px-4 py-3 text-left shadow-lg backdrop-blur-md transition-colors active:border-accent/70 active:bg-black/75"
+                  >
+                    <div className="truncate text-[clamp(0.85rem,1.4vw,1.1rem)] font-medium text-zinc-200">
+                      {room.label}
+                    </div>
+                    <div
+                      className={cx(
+                        'digits mt-1 whitespace-nowrap text-[clamp(2rem,4.2vw,3.8rem)] font-light leading-none',
+                        room.available && room.temperature !== undefined
+                          ? 'text-zinc-50'
+                          : 'text-zinc-500',
+                      )}
+                    >
+                      {!room.available
+                        ? '— °C'
+                        : room.temperature !== undefined
+                          ? `${room.temperature.toFixed(1).replace('.0', '')} °C`
+                          : room.target !== undefined
+                            ? `${room.target.toFixed(1).replace('.0', '')} °C`
+                            : '— °C'}
+                    </div>
+                    {room.available && room.temperature === undefined && room.target !== undefined && (
+                      <div className="mt-1 text-2xs uppercase tracking-label text-zinc-400">
+                        Soll · keine Messung
+                      </div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Unten: Wetter, Termine und Weltuhren */}
           <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-end justify-between gap-8">
@@ -181,15 +273,15 @@ export function IdleScreen({
               <div className="min-w-0 max-w-2xl">
                 {urgentTrash && (
                   <div
-                    className="mb-4 inline-flex items-center gap-2.5 rounded-[3px] border px-4 py-2.5"
+                    className="mb-4 inline-flex items-center gap-3 rounded-[4px] border px-5 py-4"
                     style={{
                       borderColor: withAlpha(urgentTrash.color, 0.5),
                       background: withAlpha(urgentTrash.color, 0.14),
                       color: urgentTrash.color,
                     }}
                   >
-                    <AlertTriangle size={16} strokeWidth={1.9} />
-                    <span className="text-sm">
+                    <AlertTriangle size={24} strokeWidth={1.9} />
+                    <span className="text-xl">
                       {urgentTrash.label} {urgentTrash.isToday ? 'heute' : 'morgen'}
                     </span>
                   </div>
@@ -266,6 +358,7 @@ export function IdleScreen({
               })}
             </div>
           )}
+
           </div>
         </div>
 
@@ -276,6 +369,17 @@ export function IdleScreen({
         >
           Bildschirm berühren
         </p>
+
+        {climateAction && (
+          <IdleClimatePopup
+            key={climateAction.id}
+            action={climateAction}
+            entity={homeAssistant?.entities.find(
+              (entity) => entity.entityId === climateAction.entityId,
+            )}
+            onClose={() => setClimateId(null)}
+          />
+        )}
       </div>
     </Portal>
   );

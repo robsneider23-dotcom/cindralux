@@ -116,6 +116,12 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
       { span: 4, panels: ['assistant'] },
     ],
   },
+  {
+    id: 'fernansicht',
+    label: 'Fernansicht',
+    hint: 'Uhr, nächster Termin, Wetter und Müll so groß, dass man sie quer durch den Raum liest.',
+    columns: [{ span: 12, panels: ['farview'] }],
+  },
 ];
 
 /** Vorlage nachschlagen; unbekannte Kennung fällt auf Standard zurück. */

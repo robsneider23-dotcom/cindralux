@@ -1,6 +1,6 @@
 import { House } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
-import type { HomeAssistantAction } from "@shared/types";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { HomeAssistantAction, HomeAssistantEntityState } from "@shared/types";
 import { api } from "@/lib/api";
 import { useDashboard } from "@/lib/store";
 import { cx } from "@/lib/utils";
@@ -23,21 +23,71 @@ export function SmartHomePanel({
   // Zustände nach einem Service-Call sofort übernehmen, statt auf das
   // nächste Polling zu warten — sonst wirkt die Kachel träge.
   const [optimistic, setOptimistic] = useState<Record<string, string>>({});
+  const [optimisticTemperatures, setOptimisticTemperatures] = useState<Record<string, number>>({});
+  const confirmTimers = useRef<Record<string, number>>({});
+  const fallbackTimers = useRef<Record<string, number>>({});
 
   const actions = config?.smartHomeActions ?? [];
   const mock = homeAssistant?.mode !== "live";
 
   const states = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<string, HomeAssistantEntityState>();
     for (const entity of homeAssistant?.entities ?? [])
-      map.set(entity.entityId, entity.state);
-    for (const [id, state] of Object.entries(optimistic)) map.set(id, state);
+      map.set(entity.entityId, entity);
+    for (const [id, state] of Object.entries(optimistic))
+      map.set(id, { ...(map.get(id) ?? { entityId: id }), state });
+    for (const [id, temperature] of Object.entries(optimisticTemperatures))
+      map.set(id, { ...(map.get(id) ?? { entityId: id, state: "heat" }), temperature });
     return map;
-  }, [homeAssistant, optimistic]);
+  }, [homeAssistant, optimistic, optimisticTemperatures]);
+
+  const clearPendingTemperature = useCallback((entityId: string, expected?: number) => {
+    setOptimisticTemperatures((previous) => {
+      if (!(entityId in previous)) return previous;
+      if (expected !== undefined && previous[entityId] !== expected) return previous;
+      const next = { ...previous };
+      delete next[entityId];
+      return next;
+    });
+    window.clearTimeout(confirmTimers.current[entityId]);
+    window.clearTimeout(fallbackTimers.current[entityId]);
+    delete confirmTimers.current[entityId];
+    delete fallbackTimers.current[entityId];
+  }, []);
+
+  /*
+   * Home Assistant meldet nach einem Service-Call oft noch einige Sekunden den
+   * alten Sollwert. Ohne diese Haltephase springt die Anzeige kurz zurück und
+   * danach wieder vor. Der gewünschte Wert bleibt deshalb sichtbar, bis HA ihn
+   * mehrfach stabil übernommen hat; ein langer Fallback verhindert Hängenbleiben.
+   */
+  useEffect(() => {
+    const entities = new Map(
+      (homeAssistant?.entities ?? []).map((entity) => [entity.entityId, entity]),
+    );
+    for (const [entityId, desired] of Object.entries(optimisticTemperatures)) {
+      const actual = entities.get(entityId)?.temperature;
+      const confirmed = typeof actual === "number" && Math.abs(actual - desired) < 0.01;
+      if (confirmed && !confirmTimers.current[entityId]) {
+        confirmTimers.current[entityId] = window.setTimeout(
+          () => clearPendingTemperature(entityId, desired),
+          3000,
+        );
+      } else if (!confirmed && confirmTimers.current[entityId]) {
+        window.clearTimeout(confirmTimers.current[entityId]);
+        delete confirmTimers.current[entityId];
+      }
+    }
+  }, [clearPendingTemperature, homeAssistant?.entities, optimisticTemperatures]);
+
+  useEffect(() => () => {
+    for (const timer of Object.values(confirmTimers.current)) window.clearTimeout(timer);
+    for (const timer of Object.values(fallbackTimers.current)) window.clearTimeout(timer);
+  }, []);
 
   const stateOf = (action: HomeAssistantAction): TileState => {
     if (!action.entityId || action.entityId === "all") return "off";
-    const value = states.get(action.entityId);
+    const value = states.get(action.entityId)?.state;
     if (value === "unavailable") return "unavailable";
     if (value === "on" || value === "heat" || value === "playing") return "on";
     if (value === undefined) return "unknown";
@@ -91,8 +141,45 @@ export function SmartHomePanel({
     [actions, states, reloadHomeAssistant],
   );
 
+  const setTemperature = useCallback(
+    async (action: HomeAssistantAction, temperature: number) => {
+      if (!action.entityId) return;
+      const entityId = action.entityId;
+      window.clearTimeout(confirmTimers.current[entityId]);
+      window.clearTimeout(fallbackTimers.current[entityId]);
+      delete confirmTimers.current[entityId];
+      delete fallbackTimers.current[entityId];
+      // Sofort anzeigen; langsame Tuya-/HA-Rückmeldungen dürfen nicht zurückflackern.
+      setOptimisticTemperatures((previous) => ({
+        ...previous,
+        [entityId]: temperature,
+      }));
+      try {
+        const result = await api.callService({
+          domain: action.domain,
+          service: action.service,
+          entityId,
+          serviceData: { temperature },
+        });
+        if (!result.ok) throw new Error(result.message);
+        fallbackTimers.current[entityId] = window.setTimeout(
+          () => clearPendingTemperature(entityId, temperature),
+          35_000,
+        );
+        setFeedback(result.message);
+        void reloadHomeAssistant();
+      } catch (error) {
+        clearPendingTemperature(entityId, temperature);
+        setFeedback(error instanceof Error ? error.message : String(error));
+      } finally {
+        window.setTimeout(() => setFeedback(null), 3200);
+      }
+    },
+    [clearPendingTemperature, reloadHomeAssistant],
+  );
+
   const tiles = (
-    <div className="grid grid-cols-2 gap-2.5 p-3 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="grid max-h-[72vh] grid-cols-2 gap-2.5 overflow-y-auto overscroll-contain p-3 sm:grid-cols-3 lg:grid-cols-4">
       {actions.map((action) => (
         <SmartHomeActionTile
           key={action.id}
@@ -100,6 +187,8 @@ export function SmartHomePanel({
           state={stateOf(action)}
           mock={mock}
           onTrigger={trigger}
+          entity={action.entityId ? states.get(action.entityId) : undefined}
+          onSetTemperature={setTemperature}
         />
       ))}
     </div>
@@ -165,7 +254,7 @@ export function SmartHomePanel({
         davon nichts und quetschten sechs Kacheln in eine schmale Spalte —
         auto-fit richtet sich nach dem Platz, der tatsaechlich da ist.
       */}
-      <div className="relative z-10 grid min-h-0 flex-1 grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2 p-2.5 short:gap-1.5 short:p-2">
+      <div className="relative z-10 grid min-h-0 flex-1 grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2 overflow-y-auto overscroll-contain p-2.5 short:gap-1.5 short:p-2">
         {actions.map((action) => (
           <SmartHomeActionTile
             key={action.id}
@@ -173,6 +262,8 @@ export function SmartHomePanel({
             state={stateOf(action)}
             mock={mock}
             onTrigger={trigger}
+            entity={action.entityId ? states.get(action.entityId) : undefined}
+            onSetTemperature={setTemperature}
           />
         ))}
       </div>

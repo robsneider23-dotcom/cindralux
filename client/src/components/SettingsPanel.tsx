@@ -35,11 +35,13 @@ import type {
   InputDevices,
   ColorScheme,
   SlideshowOrder,
+  NewsTopic,
+  PhotoSource,
 } from "@shared/types";
 import { api } from "@/lib/api";
 import { WalkHint } from "./TransitPanel";
 import { useDashboard } from "@/lib/store";
-import { backgrounds, calendarPalette } from "@/theme/tokens.js";
+import { backgrounds, calendarPalette, skins as SKINS } from "@/theme/tokens.js";
 import { cx, uid } from "@/lib/utils";
 import {
   ColorPicker,
@@ -2007,6 +2009,58 @@ const STANDARD_BACKDROPS: Record<WindowId, BackdropStyle> = {
   settings: "none",
 };
 
+const SKIN_CHOICES: { value: string; label: string }[] = [
+  { value: "default", label: "Standard" },
+  ...Object.entries(SKINS as Record<string, { label: string }>).map(([value, skin]) => ({ value, label: skin.label })),
+];
+
+/** Hinweise und automatische Optik (appearance-nah, liegt aber unter `extras`). */
+function ExtrasSection({ draft, update }: PaneProps) {
+  const extras = draft.extras;
+  const set = (patch: Partial<typeof extras>) => update({ extras: { ...extras, ...patch } });
+  const setPhase = (patch: Partial<typeof extras.daytimeSkins>) =>
+    set({ daytimeSkins: { ...extras.daytimeSkins, ...patch } });
+  const phases: { key: "morning" | "day" | "afternoon" | "evening"; label: string; hint: string }[] = [
+    { key: "morning", label: "Morgens", hint: "4 bis 10 Uhr" },
+    { key: "day", label: "Tagsüber", hint: "10 bis 14 Uhr" },
+    { key: "afternoon", label: "Nachmittags", hint: "14 Uhr bis Sonnenuntergang, spätestens 18 Uhr" },
+    { key: "evening", label: "Abends", hint: "bis zum Nachtmodus" },
+  ];
+  return (
+    <Section
+      title="Hinweise & Automatik"
+      description="Kleine Hinweise unter der Kopfzeile und Optik, die sich nach Tageszeit oder Wetter richtet."
+    >
+      <div className="grid gap-2.5 lg:grid-cols-2">
+        <Toggle label="Geburtstage am Tag selbst groß zeigen" checked={extras.birthdayBanner} onChange={(birthdayBanner) => set({ birthdayBanner })} />
+        <Toggle label="Glättehinweis morgens bei Frost" checked={extras.frostWarning} onChange={(frostWarning) => set({ frostWarning })} />
+        <Toggle label="Müll am Vorabend hervorheben" checked={extras.trashEvening} onChange={(trashEvening) => set({ trashEvening })} />
+        <Toggle label="Akzentfarbe folgt dem Wetter" checked={extras.weatherAccent} onChange={(weatherAccent) => set({ weatherAccent })} />
+      </div>
+      <div className="mt-4">
+        <Toggle label="Design wechselt mit der Tageszeit" checked={extras.daytimeSkins.enabled} onChange={(enabled) => setPhase({ enabled })} />
+        {extras.daytimeSkins.enabled && (
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {phases.map((phase) => (
+              <Field key={phase.key} label={phase.label} hint={phase.hint}>
+                <select
+                  value={extras.daytimeSkins[phase.key]}
+                  onChange={(event) => setPhase({ [phase.key]: event.target.value } as Partial<typeof extras.daytimeSkins>)}
+                  className="field w-full"
+                >
+                  {SKIN_CHOICES.map((choice) => (
+                    <option key={choice.value} value={choice.value}>{choice.label}</option>
+                  ))}
+                </select>
+              </Field>
+            ))}
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
 function AppearanceSettings({ draft, update }: PaneProps) {
   const appearance = draft.appearance;
   const night = appearance.night;
@@ -2095,6 +2149,8 @@ function AppearanceSettings({ draft, update }: PaneProps) {
           ]}
         />
       </Section>
+
+      <ExtrasSection draft={draft} update={update} />
 
       <Section
         title="Größe der Oberfläche"
@@ -2412,6 +2468,14 @@ function AppearanceSettings({ draft, update }: PaneProps) {
 /* Ruhemodus und Diashow                                                       */
 /* -------------------------------------------------------------------------- */
 
+const NEWS_TOPICS: { id: NewsTopic; label: string; hint: string }[] = [
+  { id: "general", label: "Nachrichten", hint: "WELT, n-tv, SZ" },
+  { id: "ai", label: "KI", hint: "The Decoder" },
+  { id: "tech", label: "Tech", hint: "heise" },
+  { id: "auto", label: "Auto", hint: "n-tv Auto" },
+  { id: "gastro", label: "Gastro", hint: "AHGZ, Gastgewerbe-Magazin" },
+];
+
 function IdleSettings({ draft, update }: PaneProps) {
   const idle = draft.idle;
   const show = draft.idle.slideshow;
@@ -2516,6 +2580,30 @@ function IdleSettings({ draft, update }: PaneProps) {
       </Section>
 
       <Section
+        title="News-Laufleiste"
+        description="Schlagzeilen zwischen Uhr und Raumtemperaturen. Antippen öffnet den Anrisstext mit QR-Code zum Artikel."
+      >
+        <div className="mb-4">
+          <Toggle
+            label="Laufleiste zeigen"
+            checked={idle.news.enabled}
+            onChange={(enabled) => setIdle({ news: { ...idle.news, enabled } })}
+          />
+        </div>
+        <div className="grid gap-2.5 lg:grid-cols-3">
+          {NEWS_TOPICS.map((topic) => (
+            <Toggle
+              key={topic.id}
+              label={topic.label}
+              hint={topic.hint}
+              checked={idle.news[topic.id]}
+              onChange={(an) => setIdle({ news: { ...idle.news, [topic.id]: an } })}
+            />
+          ))}
+        </div>
+      </Section>
+
+      <Section
         title="Diashow"
         description="Läuft im Ruhemodus hinter Uhr und Wetter."
       >
@@ -2566,6 +2654,18 @@ function IdleSettings({ draft, update }: PaneProps) {
                 { value: "mix", label: "Mix" },
                 { value: "date", label: "Datum" },
                 { value: "person", label: "Person" },
+              ]}
+            />
+          </Field>
+
+          <Field label="Bildquelle" hint="Gilt zusätzlich zur Auswahl unten.">
+            <SegmentedControl<PhotoSource>
+              value={show.source}
+              onChange={(source) => setShow({ source })}
+              options={[
+                { value: "both", label: "Alle" },
+                { value: "local", label: "Eigene" },
+                { value: "google", label: "Google" },
               ]}
             />
           </Field>

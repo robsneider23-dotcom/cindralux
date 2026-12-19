@@ -5,13 +5,19 @@ import {
   Flame,
   Lamp,
   Lock,
+  Minus,
   type LucideProps,
   Moon,
   Music4,
+  Plus,
   Power,
 } from "lucide-react";
 import { useState } from "react";
-import type { HomeAssistantAction, SmartHomeIcon } from "@shared/types";
+import type {
+  HomeAssistantAction,
+  HomeAssistantEntityState,
+  SmartHomeIcon,
+} from "@shared/types";
 import { cx, withAlpha } from "@/lib/utils";
 
 const ICONS: Record<SmartHomeIcon, React.ComponentType<LucideProps>> = {
@@ -35,6 +41,8 @@ interface TileProps {
   /** Simulationsmodus — wird als dezenter Hinweis auf der Kachel gezeigt. */
   mock: boolean;
   onTrigger: (action: HomeAssistantAction) => Promise<void>;
+  entity?: HomeAssistantEntityState;
+  onSetTemperature: (action: HomeAssistantAction, temperature: number) => Promise<void>;
 }
 
 /**
@@ -46,9 +54,22 @@ export function SmartHomeActionTile({
   state,
   mock,
   onTrigger,
+  entity,
+  onSetTemperature,
 }: TileProps) {
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState(false);
+
+  if (action.kind === "climate") {
+    return (
+      <ClimateActionTile
+        action={action}
+        entity={entity}
+        mock={mock}
+        onSetTemperature={onSetTemperature}
+      />
+    );
+  }
 
   const Icon = ICONS[action.icon] ?? Lamp;
   const accent = action.accent ?? "rgb(255, 90, 31)";
@@ -187,5 +208,106 @@ export function SmartHomeActionTile({
         </div>
       </div>
     </button>
+  );
+}
+
+function ClimateActionTile({
+  action,
+  entity,
+  mock,
+  onSetTemperature,
+}: Pick<TileProps, "action" | "entity" | "mock" | "onSetTemperature">) {
+  const [busy, setBusy] = useState(false);
+  const unavailable = entity?.state === "unavailable";
+  const target = typeof entity?.temperature === "number" && Number.isFinite(entity.temperature)
+    ? entity.temperature
+    : undefined;
+  const current = typeof entity?.currentTemperature === "number" && Number.isFinite(entity.currentTemperature)
+    ? entity.currentTemperature
+    : undefined;
+  const configuredMin = typeof entity?.minTemp === "number" && Number.isFinite(entity.minTemp)
+    ? entity.minTemp
+    : 5;
+  const configuredMax = typeof entity?.maxTemp === "number" && Number.isFinite(entity.maxTemp)
+    ? entity.maxTemp
+    : 35;
+  const min = Math.max(5, configuredMin);
+  const max = Math.min(35, configuredMax);
+  const accent = action.accent ?? "rgb(255, 90, 31)";
+
+  const adjust = async (delta: number) => {
+    if (busy || unavailable || target === undefined) return;
+    const next = Math.min(max, Math.max(min, Math.round((target + delta) * 2) / 2));
+    if (next === target) return;
+    setBusy(true);
+    try {
+      await onSetTemperature(action, next);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const format = (value: number | undefined) =>
+    value === undefined ? "—" : value.toFixed(1).replace(".0", "");
+
+  return (
+    <div
+      data-smart-home-action={action.id}
+      tabIndex={-1}
+      className={cx(
+        "touchable relative flex h-full min-h-[132px] flex-col overflow-hidden rounded-[3px] border border-white/[0.07] p-3 shadow-tile outline-none transition-[box-shadow,border-color] short:min-h-[116px] short:p-2.5 focus:border-accent/70 focus:ring-2 focus:ring-accent/45",
+        unavailable && "opacity-40",
+      )}
+      style={{
+        background: `linear-gradient(155deg, ${withAlpha(accent, 0.18)}, rgba(0,0,0,0.28) 72%)`,
+      }}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <div className="truncate text-[clamp(0.9rem,1.15vw,1.05rem)] font-medium text-zinc-100">
+            {action.label}
+          </div>
+          <div className="mt-1 text-2xs text-zinc-400">
+            Ist <span className="digits text-zinc-200">{format(current)} °C</span>
+          </div>
+        </div>
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px]"
+          style={{ background: withAlpha(accent, 0.2), color: accent }}
+        >
+          <Flame size={19} strokeWidth={1.6} className={cx(busy && "animate-pulse")} />
+        </span>
+      </div>
+
+      <div className="mt-auto pt-2.5">
+        <div className="text-center">
+          <div className="text-3xs uppercase tracking-wide2 text-zinc-500">Soll</div>
+          <div className="digits mt-0.5 whitespace-nowrap text-xl font-semibold text-zinc-50">
+            {format(target)} °C
+          </div>
+          {mock && <div className="text-3xs text-zinc-500">Simulation</div>}
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => void adjust(-1)}
+            disabled={busy || unavailable || target === undefined || target <= min}
+            aria-label={`${action.label} Solltemperatur senken`}
+            className="flex h-11 min-w-0 items-center justify-center rounded-[3px] border border-white/[0.12] bg-black/25 text-zinc-100 active:bg-white/10 disabled:opacity-30"
+          >
+            <Minus size={22} strokeWidth={2} />
+          </button>
+          <button
+            type="button"
+            onClick={() => void adjust(1)}
+            disabled={busy || unavailable || target === undefined || target >= max}
+            aria-label={`${action.label} Solltemperatur erhöhen`}
+            className="flex h-11 min-w-0 items-center justify-center rounded-[3px] border border-white/[0.12] bg-black/25 text-zinc-100 active:bg-white/10 disabled:opacity-30"
+          >
+            <Plus size={22} strokeWidth={2} />
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

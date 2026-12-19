@@ -1,5 +1,5 @@
 import { Activity, House, ListChecks, Sparkles, Timer } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useDashboard } from '@/lib/store';
 import { cx } from '@/lib/utils';
 import { SensorPanel } from './SensorPanel';
@@ -36,10 +36,14 @@ export function LauncherBar({ className }: { className?: string }) {
   // Was schon als Kachel im Raster steht, braucht keinen zweiten Knopf hier
   // unten — sonst steht z.B. Smart Home doppelt auf dem Bildschirm.
   const layout = config?.layout;
-  const inGrid = new Set(
-    (layout?.preset === 'custom' ? (layout.custom ?? []) : presetColumns(layout?.preset ?? 'standard'))
-      .flatMap((column) => column.panels),
+  const inGrid = useMemo(
+    () => new Set(
+      (layout?.preset === 'custom' ? (layout.custom ?? []) : presetColumns(layout?.preset ?? 'standard'))
+        .flatMap((column) => column.panels),
+    ),
+    [layout?.custom, layout?.preset],
   );
+
 
   return (
     <>

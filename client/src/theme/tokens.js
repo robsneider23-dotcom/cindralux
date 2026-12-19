@@ -197,6 +197,21 @@ export const skins = {
     accent: { base: '#4ade80', soft: '#86efac', hot: '#e0a458' },
     fontSans: "'Share Tech Mono', ui-monospace, monospace", fontMono: "'Share Tech Mono', ui-monospace, monospace",
   },
+  sonntagmorgen: {
+    label: 'Sonntagmorgen', hint: 'Warm und froehlich: Creme, Koralle, Sonnengelb und Mint, runde Karten.', mode: 'light',
+    accent: { base: '#e2643a', soft: '#ff8a65', hot: '#b4441f' },
+    fontSans: "'Nunito', system-ui, sans-serif", fontMono: "'Nunito', system-ui, sans-serif",
+  },
+  sommerwiese: {
+    label: 'Sommerwiese', hint: 'Blauer Himmel, Sonne, gruene Huegel, weisse Karten.', mode: 'light',
+    accent: { base: '#2f7a3a', soft: '#4fae5c', hot: '#1f5a2a' },
+    fontSans: "'Quicksand', system-ui, sans-serif", fontMono: "'Quicksand', system-ui, sans-serif",
+  },
+  abendgluehen: {
+    label: 'Abendglühen', hint: 'Tiefes Violett, untergehende Sonne, Gelb, Pink und Mint.', mode: 'dark',
+    accent: { base: '#ffd86b', soft: '#ffe8a8', hot: '#ffa54c' },
+    fontSans: "'Rubik', system-ui, sans-serif", fontMono: "'Rubik', system-ui, sans-serif",
+  },
 };
 
 /** Reihenfolge der Skin-Kacheln in den Einstellungen. */
@@ -204,6 +219,7 @@ export const skinOrder = [
   'phosphor', 'broadsheet', 'aurora', 'schema', 'dusk-garden',
   'herbarium', 'chintz', 'greenhouse', 'petal-wash', 'ikebana',
   'cockpit', 'neumorph', 'neon-grid', 'holoform', 'circuit',
+  'sonntagmorgen', 'sommerwiese', 'abendgluehen',
 ];
 
 /** Statusfarben — bewusst kuehl, damit Ember die einzige warme Farbe bleibt. */

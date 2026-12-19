@@ -323,8 +323,8 @@ export interface HomeAssistantAction {
   /** Kurzer Zusatz unter dem Label, z.B. "3 Lampen". */
   hint?: string;
   icon: SmartHomeIcon;
-  /** `toggle` zeigt einen An/Aus-Zustand, `scene` ist ein einmaliger Ausloeser. */
-  kind: 'toggle' | 'scene';
+  /** `climate` zeigt Ist-/Solltemperatur und erlaubt 1-°C-Schritte. */
+  kind: 'toggle' | 'scene' | 'climate';
   domain: string;
   service: string;
   /** Gegenstueck fuer den Aus-Zustand einer Toggle-Kachel. */
@@ -343,6 +343,11 @@ export interface HomeAssistantEntityState {
   unit?: string;
   /** HA-Geraeteklasse, z.B. "temperature", "humidity", "door". */
   deviceClass?: string;
+  /** Klimaattribute aus Home Assistant; einzelne Geräte liefern auch `null`. */
+  currentTemperature?: number | null;
+  temperature?: number | null;
+  minTemp?: number | null;
+  maxTemp?: number | null;
 }
 
 /** Eintrag der Entity-Auswahl in den Einstellungen. */
@@ -721,7 +726,10 @@ export type SkinId =
   | 'neumorph'
   | 'neon-grid'
   | 'holoform'
-  | 'circuit';
+  | 'circuit'
+  | 'sonntagmorgen'
+  | 'sommerwiese'
+  | 'abendgluehen';
 
 /**
  * Nachtabsenkung. Ein Panel im Flur, das nachts voll leuchtet, ist nach einer
@@ -780,7 +788,8 @@ export type DashboardPanelId =
   | 'smarthome'
   | 'sensors'
   | 'assistant'
-  | 'lists';
+  | 'lists'
+  | 'farview';
 
 /** Eine Spalte des Rasters: Breite plus Panels von oben nach unten. */
 export interface LayoutColumn {
@@ -804,6 +813,7 @@ export type LayoutPresetId =
   | 'nur-kalender'
   | 'uebersicht'
   | 'assistent'
+  | 'fernansicht'
   | 'custom';
 
 export interface LayoutConfig {
@@ -908,7 +918,32 @@ export interface CalendarViewConfig {
   autoReturnMinutes: number;
 }
 
+/** Kleine Komfortfunktionen rund um Hinweise und automatische Optik. */
+export interface ExtrasConfig {
+  /** Geburtstag am Tag selbst gross unter der Kopfzeile. */
+  birthdayBanner: boolean;
+  /** Morgens (5–11 Uhr) bei Temperatur <= 0 °C ein Glaettehinweis. */
+  frostWarning: boolean;
+  /** Ab 18 Uhr am Vortag hebt sich die Muellkarte hervor, mit "Tonne steht draussen". */
+  trashEvening: boolean;
+  /**
+   * Skin je Tagesphase: morgens 4–10, tagsueber 10–14, nachmittags bis
+   * Sonnenuntergang (spaetestens 18 Uhr), abends bis zum Nachtmodus.
+   * Die Nacht uebernimmt weiterhin der Nachtmodus.
+   */
+  daytimeSkins: {
+    enabled: boolean;
+    morning: SkinId;
+    day: SkinId;
+    afternoon: SkinId;
+    evening: SkinId;
+  };
+  /** Akzentfarbe folgt dem aktuellen Wetter. */
+  weatherAccent: boolean;
+}
+
 export interface AppConfig {
+  extras: ExtrasConfig;
   calendars: CalendarSource[];
   trashRules: TrashRule[];
   trash: TrashConfig;
@@ -1136,8 +1171,14 @@ export interface IdleConfig {
   showWeather: boolean;
   showAgenda: boolean;
   showWorldClocks: boolean;
+  news: IdleNewsConfig;
   slideshow: SlideshowConfig;
 }
+
+/** Themen der News-Laufleiste — je Thema ein Schalter. */
+export type NewsTopic = 'general' | 'ai' | 'tech' | 'auto' | 'gastro';
+
+export type IdleNewsConfig = { enabled: boolean } & Record<NewsTopic, boolean>;
 
 /** Ein Bild, das die Diashow zeigen kann. */
 export interface PhotoItem {
@@ -1192,4 +1233,35 @@ export interface GooglePickerSession {
 export interface GooglePickerStatus {
   ready: boolean;
   pollIntervalMs: number;
+}
+
+/** Ein Absatz einer Meldung — reiner Text, nie HTML. */
+export interface NewsBlock {
+  kind: 'headline' | 'text';
+  text: string;
+}
+
+/** Eine Meldung für die Laufleiste im Ruhebildschirm. */
+export interface NewsItem {
+  id: string;
+  /** Redaktion, z.B. „WELT". */
+  source: string;
+  topic: NewsTopic;
+  /** Adresse des Artikels (nur http/https) — für den QR-Code im Popup. */
+  link?: string;
+  /** Rubrik bzw. Dachzeile, z.B. „Politik". */
+  topline?: string;
+  title: string;
+  /** ISO-Zeitstempel der Meldung. */
+  date?: string;
+  blocks: NewsBlock[];
+}
+
+export interface NewsResponse {
+  items: NewsItem[];
+  /** Alle Quellen, kommagetrennt. */
+  source: string;
+  /** Wann die Liste zuletzt erfolgreich geholt wurde. */
+  fetchedAt?: string;
+  message?: string;
 }

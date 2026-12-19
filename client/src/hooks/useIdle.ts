@@ -34,7 +34,10 @@ export function useIdle(enabled: boolean, afterSeconds: number): {
   useEffect(() => {
     arm();
 
-    const onActivity = () => {
+    const onActivity = (event?: Event) => {
+      // Bedienelemente im Ruhebildschirm (Sollwert-Popup) beenden ihn nicht.
+      const target = event?.target;
+      if (target instanceof Element && target.closest('[data-keep-idle]')) return;
       // setIdle(false) nur, wenn nötig — sonst rendert jede Mausbewegung neu.
       setIdle((current) => (current ? false : current));
       arm();
@@ -61,7 +64,7 @@ export function useIdle(enabled: boolean, afterSeconds: number): {
       }
       lastX = event.clientX;
       lastY = event.clientY;
-      onActivity();
+      onActivity(event);
     };
 
     const events: Array<keyof WindowEventMap> = [
